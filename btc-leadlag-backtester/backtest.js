@@ -139,7 +139,7 @@ const run = async () => {
       return mappedIdx >= 0 ? { ...s, idx: mappedIdx } : null;
     }).filter(Boolean);
 
-    const trades = simulateTrades(aligned, mappedSignals, corrResult.bestLag, coin);
+    const trades = simulateTrades(aligned, mappedSignals, corrResult.bestLag || 1, coin);
     allTrades.push(...trades);
     const stats = calcStats(trades);
     console.log(`${coin} | WinRate: ${stats.winRate.toFixed(1)}% | ROI: ${stats.roi.toFixed(1)}%`);
