@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MULTI-ASSET APEX SCANNER</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050507;
+            --panel: #111114;
+            --accent: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.4);
+            --up: #10b981;
+            --down: #ef4444;
+            --text: #ffffff;
+            --text-dim: #64748b;
+            --border: #1e1e24;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Outfit', sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- Header --- */
+        header {
+            padding: 1rem 1.5rem;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.5px; }
+        .logo span { color: var(--accent); }
+        .market-status { font-size: 0.75rem; font-weight: 600; color: var(--text-dim); display: flex; align-items: center; gap: 0.5rem; }
+        .pulse { width: 8px; height: 8px; background: var(--up); border-radius: 50%; box-shadow: 0 0 10px var(--up); animation: blink 1.5s infinite; }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+
+        /* --- Layout --- */
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 320px 1fr 320px;
+            overflow: hidden;
+        }
+
+        .sidebar { background: var(--panel); border-right: 1px solid var(--border); padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; overflow-y: auto; }
+        .center { background: var(--bg); display: flex; flex-direction: column; padding: 1.5rem; gap: 1rem; overflow-y: auto; }
+        .right { background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+
+        /* --- UI Components --- */
+        .card { background: #18181b; border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
+        .label { font-size: 0.65rem; font-weight: 800; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; display: block; }
+        
+        select, input[type="range"] {
+            width: 100%;
+            background: #09090b;
+            border: 1px solid var(--border);
+            padding: 0.5rem;
+            color: white;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 0.85rem;
+            border-radius: 8px;
+            border: none;
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-start { background: var(--accent); color: white; box-shadow: 0 4px 15px var(--accent-glow); }
+        .btn-stop { background: var(--down); color: white; }
+
+        /* --- Multi-Asset Matrix --- */
+        .matrix-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; }
+        .coin-card {
+            background: #18181b;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            transition: 0.2s;
+        }
+        .coin-card.target { border-color: var(--accent); box-shadow: 0 0 15px var(--accent-glow); transform: scale(1.02); }
+        .coin-symbol { font-weight: 800; font-size: 0.85rem; }
+        .coin-val { font-family: 'JetBrains Mono', monospace; font-size: 1rem; font-weight: 700; }
+        .coin-lag { font-size: 0.7rem; font-weight: 600; color: var(--text-dim); }
+
+        /* --- Signal Monitor --- */
+        .signal-hero {
+            background: #18181b;
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .signal-hero.active-call { border-color: var(--up); background: rgba(16, 185, 129, 0.05); }
+        .signal-hero.active-put { border-color: var(--down); background: rgba(239, 68, 68, 0.05); }
+        .sig-text { font-size: 3rem; font-weight: 900; letter-spacing: -2px; }
+
+        /* --- Stats Bar --- */
+        .stats-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .stat-box { background: #18181b; padding: 0.75rem; border-radius: 10px; border: 1px solid var(--border); }
+        .stat-num { font-size: 1.25rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+
+        /* --- Ledger --- */
+        .ledger-row {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+        }
+        .l-dir { font-weight: 800; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.7rem; }
+        .l-call { background: rgba(16, 185, 129, 0.2); color: var(--up); }
+        .l-put { background: rgba(239, 68, 68, 0.2); color: var(--down); }
+        .l-pnl { font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+
+        /* --- Toggle --- */
+        .toggle-row { display: flex; justify-content: space-between; align-items: center; background: #09090b; padding: 0.5rem; border-radius: 6px; cursor: pointer; }
+        .toggle-btn { width: 34px; height: 18px; background: #333; border-radius: 10px; position: relative; transition: 0.3s; }
+        .toggle-btn::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; background: white; border-radius: 50%; transition: 0.3s; }
+        .toggle-row.active .toggle-btn { background: var(--accent); }
+        .toggle-row.active .toggle-btn::after { left: 18px; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">APEX <span>MULTI-SCANNER</span></div>
+        <div class="market-status">
+            <div class="pulse"></div>
+            LIVE MARKET FEED (BINANCE)
+        </div>
+    </header>
+
+    <main>
+        <!-- LEFT: Config -->
+        <div class="sidebar">
+            <div class="card">
+                <label class="label">Timeframe</label>
+                <select id="tf">
+                    <option value="1">1 Second</option>
+                    <option value="5">5 Seconds</option>
+                    <option value="15">15 Seconds</option>
+                    <option value="30" selected>30 Seconds</option>
+                    <option value="60">1 Minute</option>
+                    <option value="120">2 Minutes</option>
+                    <option value="180">3 Minutes</option>
+                    <option value="300">5 Minutes</option>
+                    <option value="600">10 Minutes</option>
+                    <option value="900">15 Minutes</option>
+                    <option value="1800">30 Minutes</option>
+                    <option value="3600">1 Hour</option>
+                </select>
+            </div>
+
+            <div class="card">
+                <label class="label">Sensitivity (Low Thresh = More Trades)</label>
+                <input type="range" id="sens" min="0.1" max="2.0" step="0.1" value="0.8">
+            </div>
+
+            <div class="card">
+                <label class="label">Inverse Logic (Fade Spikes)</label>
+                <div class="toggle-row active" id="invToggle" onclick="this.classList.toggle('active')">
+                    <span style="font-size: 0.75rem; font-weight: 700;">INVERSE MODE</span>
+                    <div class="toggle-btn"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <label class="label">Bankroll Model</label>
+                <div style="font-size: 1.25rem; font-weight: 800; color: var(--up);" id="bal">$1000.00</div>
+                <div style="font-size: 0.65rem; color: var(--text-dim); margin-top: 0.25rem;">10% COMPOUNDING RISK</div>
+            </div>
+
+            <button id="startBtn" class="btn btn-start" onclick="startEngine()">Start Scanning</button>
+        </div>
+
+        <!-- CENTER: Matrix & Signals -->
+        <div class="center">
+            <div class="card" style="background: transparent; border: none; padding: 0;">
+                <label class="label">Leader (BTC)</label>
+                <div style="font-size: 2rem; font-weight: 800; font-family: 'JetBrains Mono';" id="btcPrice">--</div>
+            </div>
+
+            <label class="label">Lag Matrix (Target Candidates)</label>
+            <div class="matrix-grid" id="matrix">
+                <!-- Coins go here -->
+            </div>
+
+            <div class="signal-hero" id="sigHero">
+                <span class="label">Current Best Signal</span>
+                <div class="sig-text" id="sigText" style="color: var(--text-dim);">STANDBY</div>
+                <div id="sigSub" style="font-size: 0.8rem; color: var(--text-dim);">Scanning 5 Altcoins for Lead-Lag anomalies...</div>
+            </div>
+
+            <div class="stats-bar">
+                <div class="stat-box">
+                    <label class="label">Accuracy</label>
+                    <div class="stat-num" id="statAcc">--%</div>
+                </div>
+                <div class="stat-box">
+                    <label class="label">Total ROI</label>
+                    <div class="stat-num" id="statRoi" style="color: var(--up);">0.00%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Ledger -->
+        <div class="right">
+            <div style="padding: 1rem; border-bottom: 1px solid var(--border); font-size: 0.7rem; font-weight: 800; color: var(--text-dim); text-transform: uppercase;">Live Paper Ledger</div>
+            <div style="flex: 1; overflow-y: auto;" id="ledger"></div>
+        </div>
+    </main>
+
+    <script>
+        const coins = ['ETHUSDT', 'XRPUSDT', 'SOLUSDT', 'ETCUSDT', 'DOGEUSDT'];
+        let prices = { BTCUSDT: 0 };
+        let history = { BTCUSDT: [] };
+        let isLive = false;
+        let balance = 1000.00;
+        let startingBal = 1000.00;
+        let wins = 0;
+        let losses = 0;
+        let lastTradeTime = 0;
+
+        // Initialize UI
+        const matrixEl = document.getElementById('matrix');
+        coins.forEach(c => {
+            prices[c] = 0;
+            history[c] = [];
+            const div = document.createElement('div');
+            div.className = 'coin-card';
+            div.id = 'card-' + c;
+            div.innerHTML = `
+                <span class="coin-symbol">${c.replace('USDT', '')}</span>
+                <span class="coin-val" id="pr-${c}">--</span>
+                <span class="coin-lag" id="lag-${c}">Lag: 0.0%</span>
+            `;
+            matrixEl.appendChild(div);
+        });
+
+        // WebSocket
+        const streams = ['btcusdt@trade', ...coins.map(c => c.toLowerCase() + '@trade')].join('/');
+        const ws = new WebSocket(`wss://stream.binance.com:9443/ws/${streams}`);
+
+        ws.onmessage = (e) => {
+            const d = JSON.parse(e.data);
+            const sym = d.s;
+            const p = parseFloat(d.p);
+            prices[sym] = p;
+
+            if (sym === 'BTCUSDT') {
+                document.getElementById('btcPrice').innerText = p.toFixed(2);
+            } else {
+                document.getElementById('pr-' + sym).innerText = p.toFixed(sym === 'DOGEUSDT' || sym === 'XRPUSDT' ? 5 : 2);
+            }
+
+            const now = Date.now();
+            history[sym].push({ t: now, p: p });
+            if (history[sym].length > 500) history[sym].shift();
+
+            if (isLive) scan();
+        };
+
+        function scan() {
+            const tf = parseInt(document.getElementById('tf').value) * 1000;
+            const now = Date.now();
+            if (now - lastTradeTime < tf) return;
+
+            const btcOld = history['BTCUSDT'].find(h => h.t <= now - tf);
+            if (!btcOld) return;
+
+            const btcRet = (prices['BTCUSDT'] - btcOld.p) / btcOld.p;
+            const threshold = 0.0004 * parseFloat(document.getElementById('sens').value);
+
+            if (Math.abs(btcRet) > threshold) {
+                // Check all coins for the best lag
+                let bestCoin = null;
+                let minLag = 999;
+
+                coins.forEach(c => {
+                    const old = history[c].find(h => h.t <= now - tf);
+                    if (old) {
+                        const ret = (prices[c] - old.p) / old.p;
+                        const lagRatio = Math.abs(ret) / Math.abs(btcRet);
+                        document.getElementById('lag-' + c).innerText = `Lag: ${(lagRatio * 100).toFixed(1)}%`;
+                        
+                        if (lagRatio < 0.4 && lagRatio < minLag) {
+                            minLag = lagRatio;
+                            bestCoin = c;
+                        }
+                    }
+                });
+
+                if (bestCoin) {
+                    triggerTrade(bestCoin, btcRet, tf);
+                }
+            }
+        }
+
+        function triggerTrade(coin, btcRet, tf) {
+            lastTradeTime = Date.now();
+            const inv = document.getElementById('invToggle').classList.contains('active');
+            let dir = btcRet > 0 ? 'CALL' : 'PUT';
+            if (inv) dir = dir === 'CALL' ? 'PUT' : 'CALL';
+
+            const amount = balance * 0.10;
+            const entry = prices[coin];
+            
+            // UI Update
+            const hero = document.getElementById('sigHero');
+            hero.className = 'signal-hero ' + (dir === 'CALL' ? 'active-call' : 'active-put');
+            document.getElementById('sigText').innerText = `${coin.replace('USDT', '')} ${dir}`;
+            document.getElementById('sigText').style.color = dir === 'CALL' ? 'var(--up)' : 'var(--down)';
+            document.getElementById('sigSub').innerText = `Entry: ${entry.toFixed(5)} | Target: Lead-Lag Whipsaw`;
+            
+            document.querySelectorAll('.coin-card').forEach(el => el.classList.remove('target'));
+            document.getElementById('card-' + coin).classList.add('target');
+
+            const row = document.createElement('div');
+            row.className = 'ledger-row';
+            row.innerHTML = `
+                <span>${coin.replace('USDT', '')} <span class="l-dir ${dir === 'CALL' ? 'l-call' : 'l-put'}">${dir}</span></span>
+                <span class="l-pnl" id="pnl-${lastTradeTime}">PENDING</span>
+            `;
+            document.getElementById('ledger').prepend(row);
+
+            // Resolve
+            setTimeout(() => {
+                const exit = prices[coin];
+                let win = false;
+                if (dir === 'CALL' && exit > entry) win = true;
+                if (dir === 'PUT' && exit < entry) win = true;
+
+                const pnlEl = document.getElementById('pnl-' + (lastTradeTime));
+                if (win) {
+                    wins++;
+                    balance += amount * 0.75;
+                    if(pnlEl) { pnlEl.innerText = '+' + (amount * 0.75).toFixed(2); pnlEl.style.color = 'var(--up)'; }
+                } else {
+                    losses++;
+                    balance -= amount;
+                    if(pnlEl) { pnlEl.innerText = '-' + amount.toFixed(2); pnlEl.style.color = 'var(--down)'; }
+                }
+
+                updateStats();
+                hero.className = 'signal-hero';
+                document.getElementById('sigText').innerText = 'STANDBY';
+                document.getElementById('sigText').style.color = 'var(--text-dim)';
+            }, tf);
+        }
+
+        function updateStats() {
+            document.getElementById('bal').innerText = '$' + balance.toFixed(2);
+            document.getElementById('statRoi').innerText = (((balance - startingBal) / startingBal) * 100).toFixed(2) + '%';
+            document.getElementById('statAcc').innerText = ((wins / (wins + losses)) * 100).toFixed(1) + '%';
+        }
+
+        function startEngine() {
+            isLive = !isLive;
+            const btn = document.getElementById('startBtn');
+            btn.innerText = isLive ? 'Stop Scanning' : 'Start Scanning';
+            btn.className = 'btn ' + (isLive ? 'btn-stop' : 'btn-start');
+        }
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>🐉 HYDRA SNIPER ALARM</title>
+    <style>
+        body {
+            background-color: #0a0a0a;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .header { text-align: center; margin-bottom: 20px; }
+        .instruction { color: #888; font-size: 0.9rem; margin-top: -10px; margin-bottom: 20px; }
+        
+        .btc-panel {
+            background: #1a1a1a;
+            border: 2px solid #f7931a;
+            border-radius: 10px;
+            padding: 20px 40px;
+            text-align: center;
+            width: 80%;
+            max-width: 600px;
+            margin-bottom: 30px;
+            box-shadow: 0 0 20px rgba(247, 147, 26, 0.2);
+        }
+        .btc-panel h2 { margin: 0; color: #f7931a; font-size: 1.5rem; letter-spacing: 2px; }
+        .btc-price { font-size: 4rem; font-weight: bold; color: #fff; margin: 10px 0; }
+        .btc-move { font-size: 1.8rem; font-weight: bold; }
+        
+        .up { color: #00ff00; }
+        .down { color: #ff0000; }
+        .neutral { color: #888; }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            width: 90%;
+            max-width: 900px;
+        }
+        .card {
+            background: #111;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            transition: border 0.3s;
+        }
+        .card h2 { margin: 0 0 10px 0; color: #aaa; font-size: 1.3rem; }
+        .card .price { font-size: 2rem; font-weight: bold; color: #fff; }
+        .card .move { font-size: 1.2rem; margin: 10px 0; }
+        
+        .action {
+            font-size: 1.4rem;
+            font-weight: bold;
+            padding: 15px;
+            border-radius: 5px;
+            background: #222;
+            margin-top: 15px;
+            transition: all 0.3s;
+        }
+        .action.call { background: #004400; color: #00ff00; border: 2px solid #00ff00; box-shadow: 0 0 15px rgba(0,255,0,0.4); }
+        .action.put { background: #440000; color: #ff0000; border: 2px solid #ff0000; box-shadow: 0 0 15px rgba(255,0,0,0.4); }
+        .action.wait { background: #1a1a1a; color: #666; border: 2px solid #333; }
+        
+        #global-alert {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(200, 0, 0, 0.95);
+            color: white;
+            z-index: 1000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        #global-alert h1 { font-size: 8rem; margin: 0; animation: blink 0.5s infinite; text-shadow: 0 0 20px #000; }
+        #global-alert h2 { font-size: 3rem; margin: 20px 0; }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1 style="color: #00ff00; margin-bottom: 5px;">🐉 HYDRA ENGINE: ONLINE</h1>
+        <div id="status">Connecting to Binance WebSockets...</div>
+        <div class="instruction">Click anywhere on the page to enable the Audio Siren</div>
+    </div>
+
+    <!-- MAIN BITCOIN TRACKER -->
+    <div class="btc-panel">
+        <h2>BITCOIN (MARKET SIGNAL)</h2>
+        <div class="btc-price" id="btc-price">---</div>
+        <div class="btc-move neutral" id="btc-move">5m Move: 0.00%</div>
+    </div>
+
+    <!-- THE 4 HYDRA BUCKETS -->
+    <div class="grid">
+        <div class="card" id="card-ETHUSDT">
+            <h2>HEAD 1: ETH (STRICT SHADOW)</h2>
+            <div class="price" id="price-ETHUSDT">---</div>
+            <div class="move neutral" id="move-ETHUSDT">5m Move: 0.00%</div>
+            <div class="action wait" id="action-ETHUSDT">⚪ WAIT FOR BTC SPIKE</div>
+        </div>
+        
+        <div class="card" id="card-SOLUSDT">
+            <h2>HEAD 2: SOL (AMPLIFIER)</h2>
+            <div class="price" id="price-SOLUSDT">---</div>
+            <div class="move neutral" id="move-SOLUSDT">5m Move: 0.00%</div>
+            <div class="action wait" id="action-SOLUSDT">⚪ WAIT FOR BTC SPIKE</div>
+        </div>
+        
+        <div class="card" id="card-LTCUSDT">
+            <h2>HEAD 3: LTC (SLOW KING)</h2>
+            <div class="price" id="price-LTCUSDT">---</div>
+            <div class="move neutral" id="move-LTCUSDT">5m Move: 0.00%</div>
+            <div class="action wait" id="action-LTCUSDT">⚪ WAIT FOR BTC SPIKE</div>
+        </div>
+        
+        <div class="card" id="card-BCHUSDT">
+            <h2>HEAD 4: BCH (OVERSHOOT)</h2>
+            <div class="price" id="price-BCHUSDT">---</div>
+            <div class="move neutral" id="move-BCHUSDT">5m Move: 0.00%</div>
+            <div class="action wait" id="action-BCHUSDT">⚪ WAIT FOR BTC SPIKE</div>
+        </div>
+    </div>
+
+    <!-- FULL SCREEN FLASHING ALERT -->
+    <div id="global-alert">
+        <h1>NUCLEAR SPIKE</h1>
+        <h2 id="alert-text">CHECK DASHBOARD FOR TRADE INSTRUCTIONS!</h2>
+        <button onclick="dismissAlert()" style="margin-top: 30px; font-size: 2rem; padding: 15px 50px; background: #000; color: #fff; border: 2px solid #fff; cursor: pointer; border-radius: 10px;">VIEW DASHBOARD</button>
+    </div>
+
+    <script>
+        const symbols = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'LTCUSDT', 'BCHUSDT'];
+        const prices = { BTCUSDT: 0, ETHUSDT: 0, SOLUSDT: 0, LTCUSDT: 0, BCHUSDT: 0 };
+        const history = { BTCUSDT: [], ETHUSDT: [], SOLUSDT: [], LTCUSDT: [], BCHUSDT: [] };
+        
+        let alertTriggered = false;
+
+        // Sound System
+        function playSiren() {
+            try {
+                // A loud ringing alarm sound
+                const audio = new Audio('https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg');
+                audio.play().catch(e => console.log("Audio blocked by browser. User must click page first."));
+            } catch(e) {}
+        }
+
+        function dismissAlert() {
+            document.getElementById('global-alert').style.display = 'none';
+        }
+
+        // Enable Audio on first click (Browser Policy)
+        document.body.addEventListener('click', () => {
+            const silentAudio = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
+            silentAudio.play().catch(()=>{});
+        }, {once:true});
+
+        // WebSocket Connection
+        const streamStr = symbols.map(s => s.toLowerCase() + '@ticker').join('/');
+        const ws = new WebSocket('wss://stream.binance.com:9443/ws/' + streamStr);
+        
+        ws.onopen = () => {
+            document.getElementById('status').innerText = "✅ Synchronized with Global Markets (Scanning every 1 second)";
+            document.getElementById('status').style.color = "#00ff00";
+        };
+
+        ws.onerror = (error) => {
+            document.getElementById('status').innerText = "❌ Connection Error. Please refresh or check your internet.";
+            document.getElementById('status').style.color = "#ff0000";
+        };
+
+        // Store live incoming prices
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            if (prices[data.s] !== undefined) {
+                prices[data.s] = parseFloat(data.c);
+                // Update raw price immediately
+                if (data.s === 'BTCUSDT') {
+                    document.getElementById('btc-price').innerText = "$" + prices['BTCUSDT'].toLocaleString(undefined, {minimumFractionDigits: 2});
+                } else {
+                    document.getElementById('price-' + data.s).innerText = "$" + prices[data.s].toLocaleString(undefined, {minimumFractionDigits: 2});
+                }
+            }
+        };
+
+        // Engine Loop: Runs exactly every 1 second to calculate true 5m movement and Lag Analysis
+        setInterval(() => {
+            let btcMove = 0;
+            
+            // 1. Update rolling price histories
+            for (let s of symbols) {
+                if (prices[s] > 0) {
+                    history[s].push(prices[s]);
+                    // 300 seconds = 5 minutes
+                    if (history[s].length > 300) history[s].shift(); 
+                    
+                    const move = (prices[s] - history[s][0]) / history[s][0];
+                    const movePct = (move * 100).toFixed(2) + "%";
+                    
+                    if (s === 'BTCUSDT') {
+                        btcMove = move;
+                        const el = document.getElementById('btc-move');
+                        el.innerText = `5m Move: ${move > 0 ? '+' : ''}${movePct}`;
+                        el.className = 'btc-move ' + (move > 0.001 ? 'up' : (move < -0.001 ? 'down' : 'neutral'));
+                    } else {
+                        const el = document.getElementById('move-' + s);
+                        el.innerText = `5m Move: ${move > 0 ? '+' : ''}${movePct}`;
+                        el.className = 'move ' + (move > 0.001 ? 'up' : (move < -0.001 ? 'down' : 'neutral'));
+                    }
+                }
+            }
+
+            // 2. Lead-Lag Logic & Trade Recommendations
+            // Wait until we have at least 10 seconds of data to prevent math errors on launch
+            if (history['BTCUSDT'].length > 10) { 
+                
+                const nuclearUp = btcMove >= 0.0050;   // BTC pumps +0.50%
+                const nuclearDown = btcMove <= -0.0050; // BTC dumps -0.50%
+
+                // Trigger Siren and Giant Red Alert
+                if ((nuclearUp || nuclearDown) && !alertTriggered) {
+                    document.getElementById('global-alert').style.display = 'flex';
+                    playSiren();
+                    alertTriggered = true;
+                    // Prevent another global alert for 2 minutes
+                    setTimeout(() => { alertTriggered = false; }, 120000); 
+                }
+
+                // Update individual Head commands
+                for (let s of ['ETHUSDT', 'SOLUSDT', 'LTCUSDT', 'BCHUSDT']) {
+                    if (history[s].length > 10) {
+                        const coinMove = (prices[s] - history[s][0]) / history[s][0];
+                        const actEl = document.getElementById('action-' + s);
+
+                        if (nuclearUp) {
+                            // If BTC pumped, but this coin hasn't pumped past 0.20% yet, it is LAGGING. We CALL.
+                            if (coinMove < 0.0020) { 
+                                actEl.innerText = "🟢 CALL NOW (LAGGING)";
+                                actEl.className = "action call";
+                            } else {
+                                actEl.innerText = "🟡 WAIT (ALREADY PUMPED)";
+                                actEl.className = "action wait";
+                            }
+                        } else if (nuclearDown) {
+                            // If BTC dumped, but this coin hasn't dumped past -0.20% yet, it is LAGGING. We PUT.
+                            if (coinMove > -0.0020) { 
+                                actEl.innerText = "🔴 PUT NOW (LAGGING)";
+                                actEl.className = "action put";
+                            } else {
+                                actEl.innerText = "🟡 WAIT (ALREADY DUMPED)";
+                                actEl.className = "action wait";
+                            }
+                        } else {
+                            // Standard quiet market
+                            actEl.innerText = "⚪ WAIT FOR BTC SPIKE";
+                            actEl.className = "action wait";
+                        }
+                    }
+                }
+            }
+        }, 1000);
+
+    </script>
+</body>
+</html>

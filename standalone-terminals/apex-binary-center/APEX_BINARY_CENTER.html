@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>APEX BINARY COMMAND CENTER</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#070710;--card:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.08);--accent:#00f5d4;--up:#00e676;--down:#ff3d6b;--gold:#ffd600;--text:#e0e0e0}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;padding:24px}
+body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 20% 20%,rgba(0,245,212,0.05),transparent 60%),radial-gradient(ellipse at 80% 80%,rgba(255,61,107,0.05),transparent 60%);pointer-events:none}
+
+/* HEADER */
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+.logo{font-size:1.6rem;font-weight:900;letter-spacing:-1px}
+.logo span{color:var(--accent)}
+.live-pill{display:flex;align-items:center;gap:8px;background:rgba(0,230,118,0.1);border:1px solid rgba(0,230,118,0.3);padding:6px 14px;border-radius:20px;font-size:0.8rem;color:var(--up)}
+.live-dot{width:8px;height:8px;background:var(--up);border-radius:50%;animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.8)}}
+
+/* BTC HERO */
+.btc-hero{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:28px 32px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+.btc-price{font-size:3rem;font-weight:900;letter-spacing:-2px;transition:color 0.3s}
+.btc-label{font-size:0.8rem;color:#666;text-transform:uppercase;letter-spacing:2px}
+.regime-badge{padding:10px 20px;border-radius:12px;font-weight:700;font-size:1rem;text-transform:uppercase;letter-spacing:1px}
+.regime-bull{background:rgba(0,230,118,0.15);color:var(--up);border:1px solid rgba(0,230,118,0.3)}
+.regime-bear{background:rgba(255,61,107,0.15);color:var(--down);border:1px solid rgba(255,61,107,0.3)}
+
+/* CONTROLS */
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+.ctrl-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px}
+.ctrl-label{font-size:0.75rem;color:#666;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px}
+select,input{width:100%;background:rgba(255,255,255,0.06);border:1px solid var(--border);color:#fff;padding:10px 14px;border-radius:10px;font-family:'Outfit',sans-serif;font-size:0.95rem;outline:none;cursor:pointer}
+select:focus,input:focus{border-color:var(--accent)}
+select option{background:#111}
+
+/* SIGNAL BOX */
+.signal-box{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:28px;margin-bottom:20px;text-align:center;position:relative;overflow:hidden;transition:all 0.4s}
+.signal-box.call{border-color:rgba(0,230,118,0.5);background:rgba(0,230,118,0.05);box-shadow:0 0 60px rgba(0,230,118,0.1)}
+.signal-box.put{border-color:rgba(255,61,107,0.5);background:rgba(255,61,107,0.05);box-shadow:0 0 60px rgba(255,61,107,0.1)}
+.signal-text{font-size:2.2rem;font-weight:900;letter-spacing:2px;text-transform:uppercase}
+.signal-call{color:var(--up)}
+.signal-put{color:var(--down)}
+.signal-wait{color:#444}
+.signal-sub{font-size:0.85rem;color:#666;margin-top:6px}
+.countdown-ring{font-size:3.5rem;font-weight:900;color:var(--accent);font-variant-numeric:tabular-nums;text-shadow:0 0 30px var(--accent)}
+.meta-row{display:flex;justify-content:center;gap:32px;margin-top:20px;flex-wrap:wrap}
+.meta-item{text-align:center}
+.meta-val{font-size:1.3rem;font-weight:700}
+.meta-key{font-size:0.72rem;color:#555;text-transform:uppercase;letter-spacing:1px}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px 20px}
+.stat-val{font-size:1.8rem;font-weight:800}
+.stat-key{font-size:0.72rem;color:#555;text-transform:uppercase;letter-spacing:1px;margin-top:4px}
+.green{color:var(--up)}
+.red{color:var(--down)}
+.gold{color:var(--gold)}
+
+/* HISTORY */
+.history{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:24px}
+.history h3{font-size:1rem;font-weight:700;margin-bottom:16px;letter-spacing:1px;text-transform:uppercase;color:#666}
+.history-table{width:100%;border-collapse:collapse}
+.history-table th{font-size:0.72rem;color:#444;text-transform:uppercase;letter-spacing:1px;padding:8px 12px;text-align:left;border-bottom:1px solid var(--border)}
+.history-table td{padding:10px 12px;font-size:0.88rem;border-bottom:1px solid rgba(255,255,255,0.03)}
+.badge{padding:3px 10px;border-radius:6px;font-size:0.75rem;font-weight:700}
+.badge-win{background:rgba(0,230,118,0.15);color:var(--up)}
+.badge-loss{background:rgba(255,61,107,0.15);color:var(--down)}
+.badge-pending{background:rgba(255,214,0,0.1);color:var(--gold)}
+.badge-call{background:rgba(0,230,118,0.1);color:var(--up)}
+.badge-put{background:rgba(255,61,107,0.1);color:var(--down)}
+.empty-msg{text-align:center;color:#333;padding:30px;font-size:0.9rem}
+
+/* PROGRESS BAR */
+.acc-bar-wrap{height:6px;background:rgba(255,255,255,0.05);border-radius:3px;margin-top:8px;overflow:hidden}
+.acc-bar{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--up),var(--accent));transition:width 0.5s}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">APEX <span>BINARY</span> CENTER</div>
+  <div class="live-pill"><div class="live-dot"></div>LIVE — BINANCE WEBSOCKET</div>
+</div>
+
+<!-- BTC HERO -->
+<div class="btc-hero">
+  <div>
+    <div class="btc-label">Bitcoin / USDT</div>
+    <div id="btc-price" class="btc-price" style="color:var(--accent)">$--,---</div>
+    <div id="btc-change" style="font-size:0.9rem;color:#555;margin-top:4px">Loading...</div>
+  </div>
+  <div style="text-align:right">
+    <div id="btc-regime" class="regime-badge regime-bull">SCANNING...</div>
+    <div style="font-size:0.75rem;color:#444;margin-top:8px">MA-60 Momentum Regime</div>
+  </div>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <div class="ctrl-card">
+    <div class="ctrl-label">Trade Duration</div>
+    <select id="duration-select">
+      <option value="1">1 Minute (30s entry | 30s exec)</option>
+      <option value="2" selected>2 Minutes (1m entry | 1m exec)</option>
+      <option value="3">3 Minutes (1.5m entry | 1.5m exec)</option>
+      <option value="4">4 Minutes (2m entry | 2m exec)</option>
+      <option value="5">5 Minutes (2.5m entry | 2.5m exec)</option>
+    </select>
+  </div>
+  <div class="ctrl-card">
+    <div class="ctrl-label">Broker Payout (%)</div>
+    <input type="number" id="payout-input" value="75" min="50" max="200">
+  </div>
+  <div class="ctrl-card">
+    <div class="ctrl-label">Starting Balance ($)</div>
+    <input type="number" id="balance-input" value="1000" min="10">
+  </div>
+  <div class="ctrl-card">
+    <div class="ctrl-label">Risk Per Trade (%)</div>
+    <input type="number" id="risk-input" value="5" min="1" max="100">
+  </div>
+</div>
+
+<!-- SIGNAL BOX -->
+<div class="signal-box" id="signal-box">
+  <div id="signal-text" class="signal-text signal-wait">SCANNING...</div>
+  <div id="signal-sub" class="signal-sub">Waiting for strong BTC momentum</div>
+  <div style="margin:20px 0">
+    <div class="countdown-ring" id="countdown">--</div>
+    <div style="font-size:0.75rem;color:#444;margin-top:4px" id="window-label">ENTRY WINDOW</div>
+  </div>
+  <div class="meta-row">
+    <div class="meta-item">
+      <div class="meta-val" id="meta-momentum">0.000%</div>
+      <div class="meta-key">BTC Momentum</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-val gold" id="meta-stake">$50.00</div>
+      <div class="meta-key">Recommended Stake</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-val" id="meta-payout">$37.50</div>
+      <div class="meta-key">If Win (75% payout)</div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS ROW -->
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-val green" id="stat-balance">$1,000</div>
+    <div class="stat-key">Current Balance</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val green" id="stat-roi">+0.0%</div>
+    <div class="stat-key">Total ROI</div>
+    <div class="acc-bar-wrap"><div class="acc-bar" id="roi-bar" style="width:50%"></div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val" id="stat-acc">--%</div>
+    <div class="stat-key">Win Rate</div>
+    <div class="acc-bar-wrap"><div class="acc-bar" id="acc-bar" style="width:0%"></div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val green" id="stat-wins">0</div>
+    <div class="stat-key">Wins</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val red" id="stat-losses">0</div>
+    <div class="stat-key">Losses</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val gold" id="stat-signals">0</div>
+    <div class="stat-key">Total Signals</div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div class="history">
+  <h3>📋 Signal Result History</h3>
+  <table class="history-table">
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>Signal</th>
+        <th>Entry Price</th>
+        <th>Exit Price</th>
+        <th>Duration</th>
+        <th>Momentum</th>
+        <th>Result</th>
+        <th>P&L</th>
+      </tr>
+    </thead>
+    <tbody id="history-body">
+      <tr><td colspan="8" class="empty-msg">No signals yet — waiting for BTC momentum...</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────
+const priceHistory = [];    // Last 120 BTC 1m closes (via ticks)
+const tickBuffer   = [];    // Raw tick closes for this minute
+let   lastMinClose = null;
+let   lastMinOpen  = null;
+let   currentPrice = 0;
+let   signalLog    = [];    // [{time, signal, entry, exitAt(ms), duration, momentum, stake}]
+
+let balance, startBalance;
+let wins = 0, losses = 0;
+
+function resetStats() {
+  startBalance = parseFloat(document.getElementById('balance-input').value) || 1000;
+  balance = startBalance;
+  wins = 0; losses = 0; signalLog = [];
+  document.getElementById('history-body').innerHTML =
+    '<tr><td colspan="8" class="empty-msg">No signals yet — waiting for BTC momentum...</td></tr>';
+  updateStats();
+}
+resetStats();
+
+document.getElementById('balance-input').addEventListener('change', resetStats);
+document.getElementById('duration-select').addEventListener('change', resetStats);
+
+// ─── WEBSOCKET ───────────────────────────────────────────
+const ws = new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@trade');
+let   lastPrice = 0, tickCount = 0;
+
+ws.onmessage = e => {
+  const d = JSON.parse(e.data);
+  currentPrice = parseFloat(d.p);
+  tickBuffer.push(currentPrice);
+
+  // Every ~60 ticks (~1 minute of rapid ticking), create a synthetic candle
+  tickCount++;
+  if (tickCount % 60 === 0) {
+    const close = currentPrice;
+    const open  = tickBuffer[tickBuffer.length - 61] || tickBuffer[0];
+    priceHistory.push(close);
+    if (priceHistory.length > 120) priceHistory.shift();
+    lastMinClose = close;
+    lastMinOpen  = open;
+    checkSignal();
+  }
+
+  updatePriceDisplay(currentPrice, lastPrice);
+  lastPrice = currentPrice;
+  updateCountdown();
+  checkPendingResults();
+};
+
+// ─── PRICE DISPLAY ───────────────────────────────────────
+function updatePriceDisplay(price, prev) {
+  const el = document.getElementById('btc-price');
+  el.textContent = '$' + price.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+  el.style.color = price >= prev ? 'var(--up)' : 'var(--down)';
+
+  // Regime from priceHistory MA
+  if (priceHistory.length >= 10) {
+    const ma = priceHistory.slice(-60).reduce((a,b)=>a+b,0) / Math.min(60,priceHistory.length);
+    const regime = price > ma ? 'BULL' : 'BEAR';
+    const reg = document.getElementById('btc-regime');
+    reg.textContent = regime === 'BULL' ? '🟢 BULL REGIME' : '🔴 BEAR REGIME';
+    reg.className = 'regime-badge ' + (regime === 'BULL' ? 'regime-bull' : 'regime-bear');
+  }
+}
+
+// ─── SIGNAL ENGINE ───────────────────────────────────────
+function checkSignal() {
+  if (priceHistory.length < 6) return;
+  const n = priceHistory.length;
+  const mom3 = (priceHistory[n-1] - priceHistory[n-4]) / priceHistory[n-4];
+  const mom1 = (priceHistory[n-1] - priceHistory[n-2]) / priceHistory[n-2];
+
+  document.getElementById('meta-momentum').textContent = (mom3*100).toFixed(3)+'%';
+
+  const THRESHOLD = 0.0008;
+  if (Math.abs(mom3) < THRESHOLD) { setWait(); return; }
+
+  const side = mom3 > 0 ? 'CALL' : 'PUT';
+  const dur  = parseInt(document.getElementById('duration-select').value);
+  const risk = parseFloat(document.getElementById('risk-input').value)/100;
+  const pay  = parseFloat(document.getElementById('payout-input').value)/100;
+  const stake = balance * risk;
+  const winAmt = stake * pay;
+
+  document.getElementById('meta-stake').textContent  = '$'+stake.toFixed(2);
+  document.getElementById('meta-payout').textContent = '$'+winAmt.toFixed(2);
+
+  // Record signal
+  const now = Date.now();
+  const entry = currentPrice;
+  const exitMs = now + (dur * 60 * 1000);
+
+  signalLog.push({ time: new Date(), signal: side, entry, exitMs, dur, momentum: (mom3*100).toFixed(3), stake, pay, resolved: false });
+  updateStats();
+  addHistoryRow(signalLog[signalLog.length-1], signalLog.length-1);
+
+  // Update UI
+  const box = document.getElementById('signal-box');
+  const stEl = document.getElementById('signal-text');
+  const sub  = document.getElementById('signal-sub');
+  box.className = 'signal-box ' + (side==='CALL'?'call':'put');
+  stEl.className = 'signal-text ' + (side==='CALL'?'signal-call':'signal-put');
+  stEl.textContent = side==='CALL' ? '▲ CALL — BUY' : '▼ PUT — SELL';
+  sub.textContent = `BTC Momentum: ${(mom3*100).toFixed(3)}% | Entry: $${entry.toFixed(2)} | Duration: ${dur}min`;
+}
+
+function setWait() {
+  const box = document.getElementById('signal-box');
+  box.className = 'signal-box';
+  document.getElementById('signal-text').className = 'signal-text signal-wait';
+  document.getElementById('signal-text').textContent = 'HUNTING...';
+  document.getElementById('signal-sub').textContent = 'Waiting for strong BTC momentum (>0.08%)';
+}
+
+// ─── COUNTDOWN ───────────────────────────────────────────
+function updateCountdown() {
+  const now = new Date();
+  const sec  = now.getSeconds();
+  const remaining = 60 - sec;
+  const dur  = parseInt(document.getElementById('duration-select').value);
+  const half = Math.floor(dur * 60 / 2);
+  const entryLeft = Math.max(0, half - (sec % (dur*60)));
+
+  document.getElementById('countdown').textContent = remaining + 's';
+  document.getElementById('window-label').textContent =
+    remaining > 15 ? `ENTRY OPEN (${remaining}s)` : `⚠ LOCKOUT (${remaining}s)`;
+}
+
+// ─── RESULT CHECKER ──────────────────────────────────────
+function checkPendingResults() {
+  const now = Date.now();
+  signalLog.forEach((s, idx) => {
+    if (!s.resolved && now >= s.exitMs) {
+      s.resolved = true;
+      s.exitPrice = currentPrice;
+      const won = (s.signal==='CALL' && s.exitPrice > s.entry) ||
+                  (s.signal==='PUT'  && s.exitPrice < s.entry);
+      s.result = won ? 'WIN' : 'LOSS';
+      s.pnl = won ? s.stake * s.pay : -s.stake;
+
+      if (won) { wins++; balance += s.stake * s.pay; }
+      else     { losses++; balance -= s.stake; }
+
+      updateStats();
+      updateHistoryRow(idx, s);
+    }
+  });
+}
+
+// ─── STATS ───────────────────────────────────────────────
+function updateStats() {
+  const total = wins + losses;
+  const acc   = total > 0 ? (wins/total*100) : 0;
+  const roi   = ((balance/startBalance)-1)*100;
+
+  document.getElementById('stat-balance').textContent = '$'+balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('stat-balance').className   = 'stat-val ' + (balance>=startBalance?'green':'red');
+  document.getElementById('stat-roi').textContent     = (roi>=0?'+':'')+roi.toFixed(1)+'%';
+  document.getElementById('stat-roi').className       = 'stat-val '+(roi>=0?'green':'red');
+  document.getElementById('stat-acc').textContent     = total>0 ? acc.toFixed(1)+'%' : '--%';
+  document.getElementById('stat-wins').textContent    = wins;
+  document.getElementById('stat-losses').textContent  = losses;
+  document.getElementById('stat-signals').textContent = signalLog.length;
+  document.getElementById('acc-bar').style.width      = acc+'%';
+  document.getElementById('roi-bar').style.width      = Math.min(100,Math.max(0,50+roi/2))+'%';
+}
+
+// ─── HISTORY TABLE ───────────────────────────────────────
+function addHistoryRow(s, idx) {
+  const body = document.getElementById('history-body');
+  const empty = body.querySelector('.empty-msg');
+  if (empty) empty.parentElement.remove();
+
+  const tr = document.createElement('tr');
+  tr.id = 'row-'+idx;
+  tr.innerHTML = `
+    <td>${s.time.toLocaleTimeString()}</td>
+    <td><span class="badge ${s.signal==='CALL'?'badge-call':'badge-put'}">${s.signal}</span></td>
+    <td>$${s.entry.toFixed(2)}</td>
+    <td id="exit-${idx}" style="color:#444">Pending...</td>
+    <td>${s.dur}min</td>
+    <td>${s.momentum}%</td>
+    <td id="res-${idx}"><span class="badge badge-pending">⏳ LIVE</span></td>
+    <td id="pnl-${idx}" style="color:#666">—</td>
+  `;
+  body.insertBefore(tr, body.firstChild);
+}
+
+function updateHistoryRow(idx, s) {
+  const exitEl = document.getElementById('exit-'+idx);
+  const resEl  = document.getElementById('res-'+idx);
+  const pnlEl  = document.getElementById('pnl-'+idx);
+  if (exitEl) exitEl.textContent = '$'+s.exitPrice.toFixed(2);
+  if (resEl)  resEl.innerHTML = `<span class="badge ${s.result==='WIN'?'badge-win':'badge-loss'}">${s.result==='WIN'?'✅ WIN':'❌ LOSS'}</span>`;
+  if (pnlEl) {
+    pnlEl.textContent = (s.pnl>=0?'+':'')+'$'+s.pnl.toFixed(2);
+    pnlEl.style.color = s.pnl>=0?'var(--up)':'var(--down)';
+  }
+}
+
+// Reload history button style
+document.querySelector('.history h3').style.display='flex';
+document.querySelector('.history h3').style.justifyContent='space-between';
+</script>
+</body>
+</html>

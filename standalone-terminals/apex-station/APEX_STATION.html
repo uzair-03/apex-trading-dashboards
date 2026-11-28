@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>APEX COMMAND STATION | HYDRA MASTER</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050505;
+            --accent: #00ffcc;
+            --up: #00ff88;
+            --down: #ff3366;
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+        body {
+            background: var(--bg);
+            color: #fff;
+            font-family: 'Outfit', sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding-top: 40px;
+        }
+        .header {
+            width: 90%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+        .matrix {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            width: 90%;
+            max-width: 1200px;
+        }
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 25px;
+            text-align: center;
+            transition: 0.3s;
+        }
+        .card.strike { border-color: var(--accent); box-shadow: 0 0 50px var(--accent); background: rgba(0, 255, 204, 0.1); }
+        .price { font-size: 2rem; font-weight: 700; margin: 10px 0; }
+        .vol { font-size: 0.9rem; color: #888; }
+        .instruction {
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .cycle-timer {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            text-shadow: 0 0 10px var(--accent);
+        }
+        .status-pill {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+        .open { background: var(--up); color: #000; }
+        .locked { background: var(--down); color: #fff; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1 style="margin:0; font-size: 2rem;">APEX <span style="color:var(--accent)">COMMAND</span></h1>
+            <p id="btc-boss" style="color:#888; margin:0;">BTC BOSS: SCANNING...</p>
+        </div>
+        <div style="text-align:right">
+            <div id="status-text" class="status-pill open">EXECUTIVE OPEN</div>
+            <div id="countdown" class="cycle-timer">00:45</div>
+        </div>
+    </div>
+
+    <div class="matrix">
+        <div class="card" id="card-ETH"><div style="font-size: 0.8rem; color:#888">ETHEREUM / USDT</div><div id="price-ETH" class="price">...</div><div id="vol-ETH" class="vol">VOL: 1.00x</div><div id="instr-ETH" class="instruction">HUNTING...</div></div>
+        <div class="card" id="card-SOL"><div style="font-size: 0.8rem; color:#888">SOLANA / USDT</div><div id="price-SOL" class="price">...</div><div id="vol-SOL" class="vol">VOL: 1.00x</div><div id="instr-SOL" class="instruction">HUNTING...</div></div>
+        <div class="card" id="card-LTC"><div style="font-size: 0.8rem; color:#888">LITECOIN / USDT</div><div id="price-LTC" class="price">...</div><div id="vol-LTC" class="vol">VOL: 1.00x</div><div id="instr-LTC" class="instruction">HUNTING...</div></div>
+        <div class="card" id="card-BCH"><div style="font-size: 0.8rem; color:#888">BITCOIN CASH / USDT</div><div id="price-BCH" class="price">...</div><div id="vol-BCH" class="vol">VOL: 1.00x</div><div id="instr-BCH" class="instruction">HUNTING...</div></div>
+    </div>
+
+    <script>
+        const symbols = ["ETHUSDT", "SOLUSDT", "LTCUSDT", "BCHUSDT", "BTCUSDT"];
+        const state = { windowOpen: false, btcRegime: "NEUTRAL" };
+        symbols.forEach(s => state[s] = { history: [], current: 0 });
+
+        async function init() {
+            for (const s of symbols) {
+                try {
+                    const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${s}&interval=1m&limit=100`);
+                    const data = await res.json();
+                    state[s].history = data.map(k => parseFloat(k[4]));
+                } catch(e) { console.error("Init failed for", s); }
+            }
+        }
+        init();
+
+        setInterval(() => {
+            const now = new Date();
+            const sec = now.getSeconds();
+            const remaining = 60 - sec;
+            const displaySec = remaining - 15;
+            const timerEl = document.getElementById('countdown');
+            const statusEl = document.getElementById('status-text');
+
+            if (displaySec > 0) {
+                timerEl.innerText = `STRIKE WINDOW: ${displaySec}s`;
+                statusEl.className = "status-pill open";
+                statusEl.innerText = "EXECUTIVE OPEN";
+                state.windowOpen = true;
+            } else {
+                timerEl.innerText = `LOCKOUT: ${remaining}s`;
+                statusEl.className = "status-pill locked";
+                statusEl.innerText = "WAIT FOR NEXT";
+                state.windowOpen = false;
+            }
+        }, 1000);
+
+        function connect() {
+            const ws = new WebSocket("wss://stream.binance.com:9443/ws/!miniTicker@arr");
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                data.forEach(ticker => {
+                    if (symbols.includes(ticker.s)) {
+                        const price = parseFloat(ticker.c);
+                        state[ticker.s].current = price;
+                        if (ticker.s === 'BTCUSDT') {
+                            const ma = state[ticker.s].history.reduce((a,b) => a+b, 0) / (state[ticker.s].history.length || 1);
+                            state.btcRegime = price > ma ? "BULL" : "BEAR";
+                            document.getElementById('btc-boss').innerText = `BTC BOSS: $${price.toLocaleString()} | REGIME: ${state.btcRegime}`;
+                        } else {
+                            const sym = ticker.s.replace('USDT','');
+                            document.getElementById(`price-${sym}`).innerText = price.toFixed(2);
+                            analyze(ticker.s);
+                        }
+                    }
+                });
+            };
+            ws.onerror = () => setTimeout(connect, 5000);
+            ws.onclose = () => setTimeout(connect, 5000);
+        }
+        connect();
+
+        function analyze(s) {
+            const sym = s.replace('USDT','');
+            const hist = state[s].history;
+            if (hist.length < 50) return;
+
+            const ma = hist.slice(-10).reduce((a,b) => a+b,0) / 10;
+            const dev = ((state[s].current - ma) / ma) * 100;
+            const diffs = [];
+            for(let i=1; i<hist.length; i++) diffs.push(Math.abs(hist[i]-hist[i-1]));
+            const avg_diff = diffs.reduce((a,b)=>a+b,0) / (diffs.length || 1);
+            
+            const vol = avg_diff === 0 ? 0 : Math.abs(state[s].current - hist[hist.length-1]) / avg_diff;
+            const instrEl = document.getElementById(`instr-${sym}`);
+            const cardEl = document.getElementById(`card-${sym}`);
+            
+            document.getElementById(`vol-${sym}`).innerText = `VOL: ${vol.toFixed(2)}x`;
+
+            if (vol > 1.8 && state.windowOpen) {
+                if (state.btcRegime === "BEAR" && dev > 0.1) {
+                    instrEl.innerText = "!!! STRIKE 2M PUT !!!";
+                    instrEl.style.color = "var(--down)";
+                    cardEl.classList.add('strike');
+                } else if (state.btcRegime === "BULL" && dev < -0.1) {
+                    instrEl.innerText = "!!! STRIKE 2M CALL !!!";
+                    instrEl.style.color = "var(--up)";
+                    cardEl.classList.add('strike');
+                }
+            } else {
+                instrEl.innerText = "HUNTING...";
+                instrEl.style.color = "#888";
+                cardEl.classList.remove('strike');
+            }
+        }
+    </script>
+</body>
+</html>

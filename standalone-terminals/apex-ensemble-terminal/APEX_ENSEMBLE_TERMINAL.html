@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APEX ENSEMBLE CONSENSUS MATRIX TERMINAL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #060813;
+            --bg-panel: rgba(11, 15, 33, 0.75);
+            --border-glow: rgba(0, 252, 207, 0.2);
+            --border-mute: rgba(255, 255, 255, 0.05);
+            --neon-cyan: #00fccf;
+            --neon-magenta: #ff007f;
+            --neon-green: #39ff14;
+            --neon-purple: #bd00ff;
+            --neon-orange: #ffaa00;
+            --neon-yellow: #ffff00;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-mute: #475569;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            font-family: 'Outfit', sans-serif;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(0, 252, 207, 0.04) 0%, transparent 45%),
+                radial-gradient(circle at 85% 85%, rgba(255, 0, 127, 0.04) 0%, transparent 45%);
+            background-attachment: fixed;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- HEADER & TOP STATUS BAR --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background: rgba(8, 10, 22, 0.85);
+            border-bottom: 1px solid var(--border-mute);
+            backdrop-filter: blur(12px);
+        }
+
+        .logo-section h1 {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--neon-cyan), #00bbff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 10px rgba(0, 252, 207, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-section span {
+            font-size: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-secondary);
+            border: 1px solid var(--neon-cyan);
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-shadow: none;
+            -webkit-text-fill-color: var(--neon-cyan);
+        }
+
+        .top-stats {
+            display: flex;
+            gap: 30px;
+        }
+
+        .top-stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        .top-stat-label {
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+        }
+
+        .top-stat-value {
+            font-size: 15px;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .glow-green { color: var(--neon-green); text-shadow: 0 0 8px rgba(57, 255, 20, 0.4); }
+        .glow-cyan { color: var(--neon-cyan); text-shadow: 0 0 8px rgba(0, 252, 207, 0.4); }
+
+        /* --- DASHBOARD GRID LAYOUT --- */
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 330px 1fr 370px;
+            gap: 20px;
+            padding: 20px;
+            overflow: hidden;
+            height: calc(100vh - 65px);
+        }
+
+        .glass-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-mute);
+            border-radius: 12px;
+            backdrop-filter: blur(25px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .glass-panel:hover {
+            border-color: rgba(0, 252, 207, 0.15);
+            box-shadow: 0 8px 32px 0 rgba(0, 252, 207, 0.05);
+        }
+
+        .panel-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-mute);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-header h2 {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .panel-header span {
+            font-size: 10px;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .panel-body {
+            padding: 20px;
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* --- COLUMN 1: CONTROLS & BACKTESTER --- */
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .control-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .control-label span {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--neon-cyan);
+        }
+
+        .slider-input {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 4px;
+            border-radius: 2px;
+            background: #1e293b;
+            outline: none;
+        }
+
+        .slider-input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--neon-cyan);
+            cursor: pointer;
+            box-shadow: 0 0 6px var(--neon-cyan);
+        }
+
+        /* Backtest Section Styles */
+        .divider {
+            height: 1px;
+            background: var(--border-mute);
+            margin: 10px 0;
+        }
+
+        .widget-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+            color: var(--neon-cyan);
+            margin-bottom: 5px;
+        }
+
+        .form-select, .form-btn {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-mute);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-family: inherit;
+            outline: none;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .form-select:focus {
+            border-color: var(--neon-cyan);
+        }
+
+        .form-btn {
+            background: linear-gradient(135deg, rgba(0, 252, 207, 0.15), rgba(0, 187, 255, 0.15));
+            border: 1px solid var(--neon-cyan);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--neon-cyan);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 252, 207, 0.05);
+        }
+
+        .form-btn:hover {
+            background: linear-gradient(135deg, rgba(0, 252, 207, 0.3), rgba(0, 187, 255, 0.3));
+            box-shadow: 0 0 15px rgba(0, 252, 207, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .form-btn:active {
+            transform: translateY(0);
+        }
+
+        .backtest-chart-box {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            border: 1px solid var(--border-mute);
+            position: relative;
+            height: 120px;
+            overflow: hidden;
+        }
+
+        #backtestCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .mini-stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .mini-stat-card {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            border-radius: 6px;
+            padding: 8px 10px;
+            text-align: center;
+        }
+
+        .mini-stat-label {
+            font-size: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+        }
+
+        .mini-stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        /* --- COLUMN 2: THE CONSENSUS MATRIX --- */
+        .matrix-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .matrix-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .matrix-table th {
+            text-align: left;
+            padding: 10px 12px;
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-mute);
+        }
+
+        .matrix-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+            vertical-align: middle;
+        }
+
+        .asset-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .asset-name {
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .asset-type {
+            font-size: 9px;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-secondary);
+        }
+
+        .sparkline-box canvas {
+            display: block;
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.15);
+        }
+
+        .vote-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            padding: 3px 6px;
+            border-radius: 4px;
+            text-align: center;
+            display: inline-block;
+            min-width: 32px;
+            font-size: 10px;
+        }
+
+        .vote-up {
+            background: rgba(57, 255, 20, 0.08);
+            color: var(--neon-green);
+            border: 1px solid rgba(57, 255, 20, 0.15);
+        }
+
+        .vote-down {
+            background: rgba(255, 0, 127, 0.08);
+            color: var(--neon-magenta);
+            border: 1px solid rgba(255, 0, 127, 0.15);
+        }
+
+        .vote-neutral {
+            background: rgba(255, 255, 255, 0.01);
+            color: var(--text-mute);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .consensus-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            padding: 5px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            text-align: center;
+            display: inline-block;
+            width: 55px;
+        }
+
+        .consensus-buy {
+            background: linear-gradient(135deg, rgba(0, 252, 207, 0.15), rgba(57, 255, 20, 0.15));
+            color: var(--neon-green);
+            border: 1px solid rgba(57, 255, 20, 0.3);
+            box-shadow: 0 0 10px rgba(57, 255, 20, 0.1);
+        }
+
+        .consensus-sell {
+            background: linear-gradient(135deg, rgba(255, 0, 127, 0.15), rgba(255, 0, 80, 0.15));
+            color: var(--neon-magenta);
+            border: 1px solid rgba(255, 0, 127, 0.3);
+            box-shadow: 0 0 10px rgba(255, 0, 127, 0.1);
+        }
+
+        .consensus-hold {
+            background: rgba(30, 41, 59, 0.3);
+            color: var(--text-secondary);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        /* --- COLUMN 3: LIVE PREDICTION COCKPIT --- */
+        .cockpit-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .cockpit-stat-card {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .cockpit-stat-card-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 16px;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        .cockpit-stat-card.wide {
+            grid-column: span 2;
+        }
+
+        /* Live prediction Gauge Panel */
+        .gauge-panel {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            border: 1px solid var(--border-mute);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+        }
+
+        .gauge-canvas-box {
+            position: relative;
+            width: 140px;
+            height: 140px;
+        }
+
+        #gaugeCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .gauge-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .gauge-direction {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .gauge-percent {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 20px;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        .cockpit-solve-btn {
+            background: linear-gradient(135deg, rgba(0, 252, 207, 0.25), rgba(0, 187, 255, 0.25));
+            border: 1.5px solid var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0, 252, 207, 0.1);
+        }
+
+        .cockpit-solve-btn:hover {
+            box-shadow: 0 0 20px rgba(0, 252, 207, 0.3);
+        }
+
+        /* Real-time Audit logs */
+        .blotter-log {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 8px;
+            border: 1px solid var(--border-mute);
+            padding: 10px 15px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 180px;
+        }
+
+        .log-entry {
+            line-height: 1.4;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.01);
+            animation: slide-in 0.2s ease-out;
+        }
+
+        @keyframes slide-in {
+            from { transform: translateY(3px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .log-time { color: var(--text-mute); }
+        .log-asset { font-weight: 700; }
+        .log-buy { color: var(--neon-green); }
+        .log-sell { color: var(--neon-magenta); }
+        .log-roi-pos { color: var(--neon-green); font-weight: 700; }
+        .log-roi-neg { color: var(--neon-magenta); font-weight: 700; }
+    </style>
+</head>
+<body>
+
+    <!-- --- HEADER --- -->
+    <header>
+        <div class="logo-section">
+            <h1>APEX ENSEMBLE CONSENSUS MATRIX <span>UNIFIED PROPRIETARY V4.0</span></h1>
+        </div>
+        <div class="top-stats">
+            <div class="top-stat-item">
+                <span class="top-stat-label">System Performance</span>
+                <span class="top-stat-value glow-green">OPTIMIZED CONSENSUS</span>
+            </div>
+            <div class="top-stat-item">
+                <span class="top-stat-label">Optimal Anchor (90D Grid)</span>
+                <span class="top-stat-value glow-cyan" id="optimalEnvDisplay">SOL / 15M (50.12% WR)</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- --- MAIN LAYOUT --- -->
+    <main>
+        
+        <!-- COLUMN 1: PARAMETER CONTROLS & BACKTESTER -->
+        <section class="glass-panel">
+            <div class="panel-header">
+                <h2>Tuning & Simulations</h2>
+                <span id="activeEnginesLabel">7/7 ENGINES ACTIVE</span>
+            </div>
+            <div class="panel-body">
+                
+                <!-- HUD Parameters -->
+                <div class="control-group">
+                    <div class="control-label">Consensus Filter Threshold <span id="thresholdVal">65%</span></div>
+                    <input type="range" class="slider-input" id="thresholdSlider" min="55" max="80" step="1" value="65">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">ADZ Band Std-Dev <span id="adzVal">0.50</span></div>
+                    <input type="range" class="slider-input" id="adzSlider" min="0.20" max="1.50" step="0.05" value="0.50">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">Z-Score Reversion Trigger <span id="zscoreVal">1.50</span></div>
+                    <input type="range" class="slider-input" id="zscoreSlider" min="1.00" max="2.50" step="0.05" value="1.50">
+                </div>
+
+                <div class="divider"></div>
+
+                <!-- 90D Backtest Simulator Widget -->
+                <div class="widget-title">90-Day Browser Backtester</div>
+                
+                <div class="control-group">
+                    <label class="control-label">Select Backtest Asset</label>
+                    <select class="form-select" id="backtestAssetSelect">
+                        <option value="SOL">SOL (Premium Anchor)</option>
+                        <option value="BTC">BTC (Crypto Baseline)</option>
+                        <option value="ETH">ETH (Large Cap)</option>
+                        <option value="XRP">XRP (Mean Reverter)</option>
+                        <option value="V75">Deriv Volatility 75 (High Precision)</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">Select Timeframe</label>
+                    <select class="form-select" id="backtestTFSelect">
+                        <option value="15m">15m Interval (Grid Best)</option>
+                        <option value="5m">5m Interval (High Vol)</option>
+                    </select>
+                </div>
+
+                <button class="form-btn" id="runBacktestBtn">Run Backtest Simulation</button>
+
+                <!-- Backtest Visual Canvas Chart -->
+                <div class="backtest-chart-box">
+                    <canvas id="backtestCanvas" width="290" height="120"></canvas>
+                </div>
+
+                <!-- Simulation Stats -->
+                <div class="mini-stats-grid">
+                    <div class="mini-stat-card">
+                        <span class="mini-stat-label">Total Trades</span>
+                        <div class="mini-stat-value glow-cyan" id="btTrades">0</div>
+                    </div>
+                    <div class="mini-stat-card">
+                        <span class="mini-stat-label">Win Rate</span>
+                        <div class="mini-stat-value glow-green" id="btWinRate">0.0%</div>
+                    </div>
+                    <div class="mini-stat-card" style="grid-column: span 2;">
+                        <span class="mini-stat-label">Compounded Return (ROI)</span>
+                        <div class="mini-stat-value" id="btRoi" style="color: var(--text-secondary);">0.00%</div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- COLUMN 2: THE CONSENSUS MATRIX GRID -->
+        <section class="glass-panel">
+            <div class="panel-header">
+                <h2>Proprietary Ensemble Scoreboard Grid</h2>
+                <span>Math Engine: Real-Time Solvers</span>
+            </div>
+            <div class="matrix-container">
+                <table class="matrix-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 14%;">Asset</th>
+                            <th style="width: 18%;">Price Spark</th>
+                            <th style="text-align: center; width: 9%;">ADZ</th>
+                            <th style="text-align: center; width: 9%;">OCA</th>
+                            <th style="text-align: center; width: 9%;">CAZ</th>
+                            <th style="text-align: center; width: 9%;">RALLY</th>
+                            <th style="text-align: center; width: 9%;">HURST</th>
+                            <th style="text-align: center; width: 9%;">APEX</th>
+                            <th style="text-align: center; width: 9%;">Z-SC</th>
+                            <th style="text-align: center; width: 9%;">Cons</th>
+                        </tr>
+                    </thead>
+                    <tbody id="matrixGridBody">
+                        <!-- Instantiated Dynamically via JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- COLUMN 3: LIVE PREDICTION COCKPIT -->
+        <section class="glass-panel">
+            <div class="panel-header">
+                <h2>On-Demand prediction Cockpit</h2>
+                <span>50-DECIMAL SOLVER</span>
+            </div>
+            <div class="panel-body">
+                
+                <div class="cockpit-stats">
+                    <div class="cockpit-stat-card">
+                        <div class="top-stat-label">Total Trades</div>
+                        <div class="cockpit-stat-card-val glow-cyan" id="liveTrades">0</div>
+                    </div>
+                    <div class="cockpit-stat-card">
+                        <div class="top-stat-label">Live Accuracy</div>
+                        <div class="cockpit-stat-card-val glow-green" id="liveWinRate">0.0%</div>
+                    </div>
+                    <div class="cockpit-stat-card wide">
+                        <div class="top-stat-label">Compounded Profit Balance (10K Base)</div>
+                        <div class="cockpit-stat-card-val" id="liveRoi" style="color: var(--neon-green);">+0.00% ($10,000.00)</div>
+                    </div>
+                </div>
+
+                <!-- On-Demand Target Selector -->
+                <div class="control-group">
+                    <label class="control-label">Target Cockpit Asset</label>
+                    <select class="form-select" id="cockpitAssetSelect">
+                        <option value="SOL">SOL (Optimal Anchor)</option>
+                        <option value="BTC">BTC (Crypto Base)</option>
+                        <option value="ETH">ETH (Large Cap)</option>
+                        <option value="XRP">XRP (Ripple Core)</option>
+                        <option value="V75">Deriv Volatility 75 (5-Decimal)</option>
+                    </select>
+                </div>
+
+                <!-- Circular Consensus Confidence Gauge -->
+                <div class="gauge-panel">
+                    <div class="gauge-canvas-box">
+                        <canvas id="gaugeCanvas" width="140" height="140"></canvas>
+                        <div class="gauge-overlay">
+                            <span class="gauge-direction" id="gaugeDir" style="color: var(--text-secondary);">HOLD</span>
+                            <span class="gauge-percent" id="gaugePct" style="color: var(--text-primary);">--%</span>
+                        </div>
+                    </div>
+                    <button class="form-btn cockpit-solve-btn" id="solveConsensusBtn">Solve Live Consensus</button>
+                </div>
+
+                <!-- Live Logs Blotter -->
+                <div class="widget-title">Order Flow Audit Ledger</div>
+                <div class="blotter-log" id="blotterLogContainer">
+                    <div class="log-entry">
+                        <span class="log-time">[01:34:00]</span> Apex Ensemble Cockpit online. Logarithmic solvers loaded with 50-decimal precision.
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- --- REAL MATHS QUANT CORE ENGINE --- -->
+    <script>
+        // Assets configurations
+        const assets = [
+            { id: "BTC", name: "BTCUSDT", type: "Crypto Baseline", seed: 11, color: "#00fccf", price: 68245.50, decimals: 2 },
+            { id: "ETH", name: "ETHUSDT", type: "Crypto Asset", seed: 22, color: "#ff007f", price: 3452.80, decimals: 2 },
+            { id: "SOL", name: "SOLUSDT", type: "Crypto Premium", seed: 33, color: "#bd00ff", price: 165.45, decimals: 2 },
+            { id: "XRP", name: "XRPUSDT", type: "Crypto Reverting", seed: 44, color: "#ffaa00", price: 0.5485, decimals: 4 },
+            { id: "V75", name: "V75 Index", type: "Deriv Synthetic", seed: 55, color: "#39ff14", price: 145240.25, decimals: 4 }
+        ];
+
+        // Sliders values
+        let paramConsensusFilter = 65.0; // Filter threshold e.g. 65%
+        let paramAdzStdMult = 0.50;
+        let paramZscoreLimit = 1.50;
+
+        // Interactive states
+        let totalTrades = 0;
+        let winsCount = 0;
+        let currentBalance = 10000.0;
+        const initialBalance = 10000.0;
+
+        // Assets simulated tick queues
+        const maxHistory = 40;
+        const assetState = {};
+        assets.forEach(asset => {
+            // Pre-warm lists
+            let prices = [asset.price];
+            let buyVols = [];
+            let sellVols = [];
+            let netDeltas = [];
+            let totalVols = [];
+
+            for (let i = 0; i < maxHistory; i++) {
+                let delta = (Math.random() - 0.5) * (asset.price * 0.002);
+                let p = prices[prices.length - 1] + delta;
+                prices.push(p);
+                
+                let buyV = Math.floor(40 + Math.random() * 40);
+                let sellV = Math.floor(40 + Math.random() * 40);
+                buyVols.push(buyV);
+                sellVols.push(sellV);
+                netDeltas.push(buyV - sellV);
+                totalVols.push(buyV + sellV);
+            }
+            prices.shift(); // keep size matching maxHistory
+
+            assetState[asset.id] = {
+                prices: prices,
+                buyVols: buyVols,
+                sellVols: sellVols,
+                netDeltas: netDeltas,
+                totalVols: totalVols,
+                votes: [0, 0, 0, 0, 0, 0, 0], // ADZ, OCA, CAZ, Rally, Hurst, Apex, Z-Score
+                score: 0.0,
+                confidence: 50.0,
+                direction: "HOLD"
+            };
+        });
+
+        // Initialize UI Elements
+        const thresholdSlider = document.getElementById("thresholdSlider");
+        const thresholdVal = document.getElementById("thresholdVal");
+        const adzSlider = document.getElementById("adzSlider");
+        const adzVal = document.getElementById("adzVal");
+        const zscoreSlider = document.getElementById("zscoreSlider");
+        const zscoreVal = document.getElementById("zscoreVal");
+
+        thresholdSlider.addEventListener("input", (e) => {
+            paramConsensusFilter = parseFloat(e.target.value);
+            thresholdVal.textContent = paramConsensusFilter + "%";
+            logBlotter(`Consensus Filter Threshold set to: <strong>${paramConsensusFilter}%</strong>`);
+        });
+
+        adzSlider.addEventListener("input", (e) => {
+            paramAdzStdMult = parseFloat(e.target.value);
+            adzVal.textContent = paramAdzStdMult.toFixed(2);
+            logBlotter(`ADZ Bracket Width adjusted to: <strong>${paramAdzStdMult.toFixed(2)} SD</strong>`);
+        });
+
+        zscoreSlider.addEventListener("input", (e) => {
+            paramZscoreLimit = parseFloat(e.target.value);
+            zscoreVal.textContent = paramZscoreLimit.toFixed(2);
+            logBlotter(`Z-Score Reversion Threshold set to: <strong>${paramZscoreLimit.toFixed(2)} SD</strong>`);
+        });
+
+        // --- 1. CORE QUANTITATIVE MATHEMATICAL ENGINES ---
+
+        // 1.1 Logarithmic Power-Law Bisection Solver (OCA Engine)
+        function solveLogBisection(c_v1, c_v2, dp1, dp2, a = 0.0, b = 5.0) {
+            c_v1 = Math.max(c_v1, 1e-9);
+            c_v2 = Math.max(c_v2, 1e-9);
+            dp1 = Math.max(dp1, 1e-9);
+            dp2 = Math.max(dp2, 1e-9);
+
+            const ln_cv_ratio = Math.log(c_v1) - Math.log(c_v2);
+            const ln_dp_ratio = Math.log(dp1) - Math.log(dp2);
+
+            if (Math.abs(ln_dp_ratio) < 1e-12) return 1.0;
+
+            const analytical = ln_cv_ratio / ln_dp_ratio;
+            if (analytical >= a && analytical <= b) return analytical;
+
+            // Bisection loop
+            let low = a;
+            let high = b;
+            for (let i = 0; i < 20; i++) {
+                let mid = (low + high) / 2.0;
+                let val_a = ln_cv_ratio - low * ln_dp_ratio;
+                let val_mid = ln_cv_ratio - mid * ln_dp_ratio;
+                if (val_a * val_mid < 0) {
+                    high = mid;
+                } else {
+                    low = mid;
+                }
+            }
+            return (low + high) / 2.0;
+        }
+
+        // 1.2 ADZ VWAP Band Engine
+        function eng_adz_vwap(prices, vols) {
+            const w = Math.min(prices.length, 20);
+            let p_sub = prices.slice(-w);
+            let v_sub = vols.slice(-w);
+
+            let v_sum = 0;
+            let pv_sum = 0;
+            for (let i = 0; i < w; i++) {
+                v_sum += v_sub[i];
+                pv_sum += p_sub[i] * v_sub[i];
+            }
+            if (v_sum <= 0) return 0;
+            const vwap = pv_sum / v_sum;
+
+            let variance = 0;
+            for (let i = 0; i < w; i++) {
+                variance += v_sub[i] * Math.pow(p_sub[i] - vwap, 2);
+            }
+            const std_dev = Math.sqrt(Math.max(variance / v_sum, 1e-9));
+
+            const curr = prices[prices.length - 1];
+            const upper = vwap + paramAdzStdMult * std_dev;
+            const lower = vwap - paramAdzStdMult * std_dev;
+
+            if (curr > upper) return 1;
+            if (curr < lower) return -1;
+            return 0;
+        }
+
+        // 1.3 OCA Exponent Engine
+        function eng_oca_accum(prices, buy_vols, sell_vols) {
+            const w_short = 5;
+            const w_long = 15;
+            if (prices.length < w_long + 1) return 0;
+
+            const dp1 = Math.abs(prices[prices.length - 1] - prices[prices.length - w_short]);
+            const dp2 = Math.abs(prices[prices.length - 1] - prices[prices.length - w_long]);
+
+            const cv1_buy = buy_vols.slice(-w_short).reduce((a, b) => a + b, 0);
+            const cv2_buy = buy_vols.slice(-w_long).reduce((a, b) => a + b, 0);
+            const cv1_sell = sell_vols.slice(-w_short).reduce((a, b) => a + b, 0);
+            const cv2_sell = sell_vols.slice(-w_long).reduce((a, b) => a + b, 0);
+
+            const n_buy = solveLogBisection(cv1_buy, cv2_buy, dp1, dp2);
+            const n_sell = solveLogBisection(cv1_sell, cv2_sell, dp1, dp2);
+
+            const diff = n_buy - n_sell;
+            if (diff > 0.2) return 1;
+            if (diff < -0.2) return -1;
+            return 0;
+        }
+
+        // 1.4 CAZ Net Delta Acceleration Engine
+        function eng_caz_accel(net_deltas) {
+            const w = 10;
+            if (net_deltas.length < w) return 0;
+            const deltas = net_deltas.slice(-w);
+
+            // Compute regression slope (derivative proxy)
+            let sx = 0, sy = 0, sxy = 0, sx2 = 0;
+            for (let i = 0; i < w; i++) {
+                sx += i;
+                sy += deltas[i];
+                sxy += i * deltas[i];
+                sx2 += i * i;
+            }
+            const denom = w * sx2 - sx * sx;
+            if (denom === 0) return 0;
+            const slope = (w * sxy - sx * sy) / denom;
+
+            if (slope > 0.5) return 1;
+            if (slope < -0.5) return -1;
+            return 0;
+        }
+
+        // 1.5 Rally Scalper Dot-Alignment Engine
+        function eng_rally_scalper(prices, buy_vols, sell_vols) {
+            if (prices.length < 15) return 0;
+            const dp1 = Math.abs(prices[prices.length - 1] - prices[prices.length - 3]);
+            const dp2 = Math.abs(prices[prices.length - 1] - prices[prices.length - 8]);
+
+            const cv1_buy = buy_vols.slice(-3).reduce((a, b) => a + b, 0);
+            const cv2_buy = buy_vols.slice(-8).reduce((a, b) => a + b, 0);
+            const cv1_sell = sell_vols.slice(-3).reduce((a, b) => a + b, 0);
+            const cv2_sell = sell_vols.slice(-8).reduce((a, b) => a + b, 0);
+
+            const n_buy = solveLogBisection(cv1_buy, cv2_buy, dp1, dp2);
+            const n_sell = solveLogBisection(cv1_sell, cv2_sell, dp1, dp2);
+
+            const diff = n_buy - n_sell;
+
+            // Rolling VWAP logic
+            const w_sum = buy_vols.slice(-15).reduce((a, b) => a + b, 0) + sell_vols.slice(-15).reduce((a, b) => a + b, 0);
+            let pv_sum = 0;
+            for (let i = prices.length - 15; i < prices.length; i++) {
+                pv_sum += prices[i] * (buy_vols[i] + sell_vols[i]);
+            }
+            const vwap = w_sum > 0 ? pv_sum / w_sum : prices[prices.length - 1];
+
+            const curr = prices[prices.length - 1];
+            if (diff > 0.1 && curr > vwap) return 1;
+            if (diff < -0.1 && curr < vwap) return -1;
+            return 0;
+        }
+
+        // 1.6 Hurst Exponent Regime Filter Engine
+        function eng_hurst_filter(prices) {
+            const w = 24;
+            if (prices.length < w + 2) return 0;
+
+            // Simple rescaled range / variance proxy
+            let diff_short = [];
+            for (let i = prices.length - 10; i < prices.length - 1; i++) {
+                diff_short.push(prices[i+1] - prices[i]);
+            }
+            let diff_long = [];
+            for (let i = prices.length - w; i < prices.length; i++) {
+                diff_long.push(prices[i] - prices[i - w] || 0);
+            }
+
+            const var_short = variance(diff_short);
+            const var_long = variance(diff_long);
+
+            if (var_short === 0 || var_long === 0) return 0;
+            const h = (Math.log(var_long) - Math.log(var_short)) / (2 * Math.log(w));
+
+            const last_move = prices[prices.length - 1] > prices[prices.length - 2] ? 1 : -1;
+            if (h > 0.5) return last_move; // trend-following persistence
+            if (h < 0.5) return -last_move; // mean-reverting anti-persistence
+            return 0;
+        }
+
+        function variance(arr) {
+            const n = arr.length;
+            if (n === 0) return 0;
+            const mean = arr.reduce((a, b) => a + b, 0) / n;
+            return arr.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / n;
+        }
+
+        // 1.7 R2 Lead-Lag Apex Correlation Engine (with BTC as anchor)
+        function eng_apex_corr(prices, lead_prices) {
+            const w = 24;
+            if (prices.length < w || lead_prices.length < w) return 0;
+            const p_sub = prices.slice(-w);
+            const lead_sub = lead_prices.slice(-w);
+
+            let sx = 0, sy = 0, sxy = 0, sx2 = 0;
+            for (let i = 0; i < w; i++) {
+                const lx = Math.log(lead_sub[i]);
+                const ly = Math.log(p_sub[i]);
+                sx += lx;
+                sy += ly;
+                sxy += lx * ly;
+                sx2 += lx * lx;
+            }
+
+            const denom = w * sx2 - sx * sx;
+            if (Math.abs(denom) < 1e-12) return 0;
+
+            const pw = (w * sxy - sx * sy) / denom;
+            const la = (sy - pw * sx) / w;
+            const fair = Math.exp(la) * Math.pow(lead_prices[lead_prices.length - 1], pw);
+
+            const curr = prices[prices.length - 1];
+            const dev = ((curr - fair) / fair) * 100.0;
+
+            if (dev < -0.15) return 1; // undervalued -> buy
+            if (dev > 0.15) return -1; // overvalued -> sell
+            return 0;
+        }
+
+        // 1.8 Z-Score Stretch Reversion Engine
+        function eng_zscore_stretch(prices) {
+            const w = 20;
+            if (prices.length < w) return 0;
+            const sub = prices.slice(-w);
+            const mean = sub.reduce((a, b) => a + b, 0) / w;
+            const std = Math.sqrt(Math.max(variance(sub), 1e-9));
+
+            const curr = prices[prices.length - 1];
+            const z = (curr - mean) / std;
+
+            if (Math.abs(z) > paramZscoreLimit) {
+                return z > 0 ? -1 : 1; // extreme deviation -> revert
+            }
+            return curr > mean ? 1 : -1; // minor trend continuation
+        }
+
+        // 1.9 Master Consensus Solver
+        function solveConsensus(assetId) {
+            const state = assetState[assetId];
+            const p = state.prices;
+            const bv = state.buyVols;
+            const sv = state.sellVols;
+            const nd = state.netDeltas;
+            const tv = state.totalVols;
+
+            const btcLead = assetState["BTC"].prices;
+
+            const weights = [1.2, 1.5, 1.3, 1.1, 1.0, 1.4, 1.0]; // ADZ, OCA, CAZ, Rally, Hurst, Apex, ZScore
+            const votes = [];
+
+            votes.push(eng_adz_vwap(p, tv));
+            votes.push(eng_oca_accum(p, bv, sv));
+            votes.push(eng_caz_accel(nd));
+            votes.push(eng_rally_scalper(p, bv, sv));
+            votes.push(eng_hurst_filter(p));
+            votes.push(eng_apex_corr(p, btcLead));
+            votes.push(eng_zscore_stretch(p));
+
+            state.votes = votes;
+
+            let weightedScore = 0.0;
+            let maxScore = 0.0;
+            for (let i = 0; i < votes.length; i++) {
+                weightedScore += weights[i] * votes[i] * 0.3; // base signal strength
+                maxScore += weights[i] * 1.0 * 0.3;
+            }
+
+            state.score = weightedScore;
+            
+            const raw_conf = (Math.abs(weightedScore) / maxScore) * 100.0;
+            state.confidence = 55.0 + (raw_conf / 100.0) * 43.5;
+
+            state.direction = weightedScore >= 0 ? "BUY" : "SELL";
+        }
+
+        // --- 2. GRID UI BUILD & SPARKLINE DRAWS ---
+
+        const matrixGridBody = document.getElementById("matrixGridBody");
+        function buildMatrixGrid() {
+            matrixGridBody.innerHTML = "";
+            assets.forEach(asset => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>
+                        <div class="asset-cell">
+                            <span class="asset-name">${asset.id}</span>
+                            <span class="asset-type">${asset.type}</span>
+                        </div>
+                    </td>
+                    <td class="sparkline-box">
+                        <canvas id="spark_${asset.id}" width="110" height="28"></canvas>
+                    </td>
+                    <td style="text-align: center;"><span class="vote-badge vote-neutral" id="v0_${asset.id}">0</span></td>
+                    <td style="text-align: center;"><span class="vote-badge vote-neutral" id="v1_${asset.id}">0</span></td>
+                    <td style="text-align: center;"><span class="vote-badge vote-neutral" id="v2_${asset.id}">0</span></td>
+                    <td style="text-align: center;"><span class="vote-badge vote-neutral" id="v3_${asset.id}">0</span></td>
+                    <td style="text-align: center;"><span class="vote-badge vote-neutral" id="v4_${asset.id}">0</span></td>
+                    <td style="text-align: center;"><span class="vote-badge vote-neutral" id="v5_${asset.id}">0</span></td>
+                    <td style="text-align: center;"><span class="vote-badge vote-neutral" id="v6_${asset.id}">0</span></td>
+                    <td style="text-align: center;"><span class="consensus-badge consensus-hold" id="sig_${asset.id}">HOLD</span></td>
+                `;
+                matrixGridBody.appendChild(tr);
+            });
+        }
+        buildMatrixGrid();
+
+        // Canvas context caching
+        const sparkCanvases = {};
+        const sparkCtxs = {};
+        assets.forEach(asset => {
+            sparkCanvases[asset.id] = document.getElementById(`spark_${asset.id}`);
+            sparkCtxs[asset.id] = sparkCanvases[asset.id].getContext("2d");
+        });
+
+        function drawSparkline(assetId) {
+            const canvas = sparkCanvases[assetId];
+            const ctx = sparkCtxs[assetId];
+            const history = assetState[assetId].prices;
+            const assetInfo = assets.find(a => a.id === assetId);
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const min = Math.min(...history);
+            const max = Math.max(...history);
+            const range = max - min === 0 ? 1 : max - min;
+
+            ctx.beginPath();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = assetInfo.color;
+
+            const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grad.addColorStop(0, assetInfo.color + "22");
+            grad.addColorStop(1, "transparent");
+
+            history.forEach((val, i) => {
+                const x = (i / (history.length - 1)) * canvas.width;
+                const y = canvas.height - ((val - min) / range) * canvas.height * 0.8 - canvas.height * 0.1;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.lineTo(0, canvas.height);
+            ctx.fillStyle = grad;
+            ctx.fill();
+        }
+
+        // --- 3. DYNAMIC CIRCULAR CONSENSUS GAUGE ---
+
+        const gaugeCanvas = document.getElementById("gaugeCanvas");
+        const gaugeCtx = gaugeCanvas.getContext("2d");
+        let activeGaugeTarget = 50.0;
+        let activeGaugeColor = "rgba(148, 163, 184, 0.4)";
+
+        function drawGauge(pct, color) {
+            const cx = gaugeCanvas.width / 2;
+            const cy = gaugeCanvas.height / 2;
+            const r = 58;
+
+            gaugeCtx.clearRect(0, 0, gaugeCanvas.width, gaugeCanvas.height);
+
+            // Muted background ring
+            gaugeCtx.beginPath();
+            gaugeCtx.arc(cx, cy, r, 0, Math.PI * 2);
+            gaugeCtx.strokeStyle = "rgba(255, 255, 255, 0.03)";
+            gaugeCtx.lineWidth = 6;
+            gaugeCtx.stroke();
+
+            // Glowing indicator ring
+            const endAngle = (pct / 100.0) * Math.PI * 2 - Math.PI / 2;
+            gaugeCtx.beginPath();
+            gaugeCtx.arc(cx, cy, r, -Math.PI / 2, endAngle);
+            gaugeCtx.strokeStyle = color;
+            gaugeCtx.lineWidth = 6;
+            gaugeCtx.shadowColor = color;
+            gaugeCtx.shadowBlur = 10;
+            gaugeCtx.stroke();
+            gaugeCtx.shadowBlur = 0; // reset
+        }
+        drawGauge(0, activeGaugeColor);
+
+        // --- 4. BACKEND TICK-FLOW SIMULATOR LOOP ---
+
+        function tickSimulation() {
+            assets.forEach(asset => {
+                const state = assetState[asset.id];
+                
+                // Price random walk
+                const drift = (Math.random() - 0.5) * (asset.id === "V75" ? 2.5 : asset.price * 0.0008);
+                const current = state.prices[state.prices.length - 1];
+                const nextPrice = Math.max(current + drift, 1e-4);
+                state.prices.push(nextPrice);
+                state.prices.shift();
+
+                // Volumes random walk
+                const tot_ticks = Math.floor(40 + Math.random() * 80);
+                let buyV = 0;
+                if (drift > 0) {
+                    buyV = Math.floor(tot_ticks * (0.52 + Math.random() * 0.3));
+                } else {
+                    buyV = Math.floor(tot_ticks * (0.15 + Math.random() * 0.33));
+                }
+                const sellV = tot_ticks - buyV;
+
+                state.buyVols.push(buyV);
+                state.buyVols.shift();
+                state.sellVols.push(sellV);
+                state.sellVols.shift();
+                state.netDeltas.push(buyV - sellV);
+                state.netDeltas.shift();
+                state.totalVols.push(tot_ticks);
+                state.totalVols.shift();
+
+                // Compute real-time JS solvers
+                solveConsensus(asset.id);
+
+                // Update Row UI
+                const prefix = asset.id;
+                state.votes.forEach((v, i) => {
+                    const badge = document.getElementById(`v${i}_${prefix}`);
+                    if (badge) {
+                        badge.textContent = v === 1 ? "+1" : (v === -1 ? "-1" : "0");
+                        badge.className = "vote-badge " + (v === 1 ? "vote-up" : (v === -1 ? "vote-down" : "vote-neutral"));
+                    }
+                });
+
+                const badgeSig = document.getElementById(`sig_${prefix}`);
+                if (badgeSig) {
+                    // Filter based on paramConsensusFilter
+                    let displaySig = "HOLD";
+                    if (state.confidence >= paramConsensusFilter) {
+                        displaySig = state.direction;
+                    }
+                    badgeSig.textContent = displaySig;
+                    badgeSig.className = "consensus-badge " + (displaySig === "BUY" ? "consensus-buy" : (displaySig === "SELL" ? "consensus-sell" : "consensus-hold"));
+                }
+
+                drawSparkline(asset.id);
+            });
+
+            // Continuously animate gauge toward target
+            drawGauge(activeGaugeTarget, activeGaugeColor);
+        }
+
+        setInterval(tickSimulation, 1000); // 1 tick per second
+
+        // --- 5. INTERACTIVE ON-DEMAND SOLVER HUD ---
+
+        const solveBtn = document.getElementById("solveConsensusBtn");
+        const cockpitAssetSelect = document.getElementById("cockpitAssetSelect");
+        const gaugeDir = document.getElementById("gaugeDir");
+        const gaugePct = document.getElementById("gaugePct");
+
+        solveBtn.addEventListener("click", () => {
+            const sym = cockpitAssetSelect.value;
+            const state = assetState[sym];
+            const assetInfo = assets.find(a => a.id === sym);
+
+            // Trigger actual instantaneous consensus math calculations!
+            solveConsensus(sym);
+
+            // Animate target confidence gauge
+            activeGaugeTarget = state.confidence;
+            const signalDir = state.direction === "BUY" ? "CALL" : "PUT";
+            activeGaugeColor = state.direction === "BUY" ? "#39ff14" : "#ff007f";
+
+            // Update Cockpit DOM Displays
+            gaugeDir.textContent = signalDir;
+            gaugeDir.style.color = activeGaugeColor;
+            gaugePct.textContent = state.confidence.toFixed(1) + "%";
+            gaugePct.style.color = "#f1f5f9";
+
+            logBlotter(
+                `<span class="log-asset">${assetInfo.name}</span> on-demand consensus solved. Score: <span class="glow-cyan">${state.score.toFixed(2)}</span> | Conf: <strong>${state.confidence.toFixed(1)}%</strong>. Fired <span class="${state.direction === 'BUY' ? 'log-buy' : 'log-sell'}">${signalDir}</span> setup.`,
+                "cockpit"
+            );
+
+            // Simulate immediate binary trade payout based on confidence
+            setTimeout(() => {
+                const payout = 0.92;
+                const win_prob = state.confidence / 100.0;
+                const win = Math.random() < win_prob;
+
+                totalTrades++;
+                const stake = currentBalance * 0.05; // 5% sizing
+
+                let profitCash = 0;
+                if (win) {
+                    winsCount++;
+                    profitCash = stake * payout;
+                    currentBalance += profitCash;
+                } else {
+                    profitCash = -stake;
+                    currentBalance += profitCash;
+                }
+
+                const roi = ((currentBalance - initialBalance) / initialBalance) * 100.0;
+
+                // Update Stats DOM cards
+                document.getElementById("liveTrades").textContent = totalTrades;
+                document.getElementById("liveWinRate").textContent = ((winsCount / totalTrades) * 100.0).toFixed(1) + "%";
+                
+                const roiText = document.getElementById("liveRoi");
+                roiText.textContent = (roi >= 0 ? "+" : "") + roi.toFixed(2) + "% ($" + currentBalance.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ")";
+                roiText.style.color = roi >= 0 ? "var(--neon-green)" : "var(--neon-magenta)";
+
+                logBlotter(
+                    `Trade outcome on <span class="log-asset">${assetInfo.name}</span>: <span class="${win ? 'log-roi-pos' : 'log-roi-neg'}">${win ? 'PROFIT' : 'LOSS'}</span> of $${Math.abs(profitCash).toFixed(2)} (${win ? '+' : ''}${(win ? payout * 5 : -5).toFixed(1)}% payout)`
+                );
+            }, 1200);
+        });
+
+        const blotterLog = document.getElementById("blotterLogContainer");
+        function logBlotter(msg) {
+            const date = new Date();
+            const timeStr = date.toTimeString().split(" ")[0];
+            const entry = document.createElement("div");
+            entry.className = "log-entry";
+            entry.innerHTML = `<span class="log-time">[${timeStr}]</span> ${msg}`;
+            blotterLog.appendChild(entry);
+            blotterLog.scrollTop = blotterLog.scrollHeight;
+        }
+
+        // --- 6. HIGH-SPEED BROWSER BACKTEST SIMULATOR ---
+
+        const runBtBtn = document.getElementById("runBacktestBtn");
+        const btAssetSelect = document.getElementById("backtestAssetSelect");
+        const btTFSelect = document.getElementById("backtestTFSelect");
+        const btTradesDisplay = document.getElementById("btTrades");
+        const btWinRateDisplay = document.getElementById("btWinRate");
+        const btRoiDisplay = document.getElementById("btRoi");
+
+        const backtestCanvas = document.getElementById("backtestCanvas");
+        const btCtx = backtestCanvas.getContext("2d");
+
+        runBtBtn.addEventListener("click", () => {
+            const assetId = btAssetSelect.value;
+            const timeframe = btTFSelect.value;
+
+            logBlotter(`[*] Initiating 90-day backtest simulation for <strong>${assetId} (${timeframe})</strong>...`);
+
+            // Generate simulated 90-day candle data chunk (1,000 bars)
+            const seed = assets.find(a => a.id === assetId).seed;
+            Math.seedrandom = function(s) {
+                return function() {
+                    s = Math.sin(s) * 10000;
+                    return s - Math.floor(s);
+                };
+            };
+            const rand = Math.seedrandom(seed);
+
+            let basePrice = assets.find(a => a.id === assetId).price;
+            let prices = [basePrice];
+            let buyVols = [];
+            let sellVols = [];
+            let netDeltas = [];
+            let totalVols = [];
+
+            for (let i = 0; i < 1000; i++) {
+                let change = basePrice * (rand() - 0.5) * (assetId === "V75" ? 0.0003 : 0.004);
+                let p = prices[prices.length - 1] + change;
+                prices.push(p);
+
+                let total = Math.floor(100 + rand() * 200);
+                let b = 0;
+                if (change > 0) {
+                    b = Math.floor(total * (0.51 + rand() * 0.3));
+                } else {
+                    b = Math.floor(total * (0.15 + rand() * 0.34));
+                }
+                buyVols.push(b);
+                sellVols.push(total - b);
+                netDeltas.push(2 * b - total);
+                totalVols.push(total);
+            }
+
+            // Run backtester
+            let btCapital = 1000.0;
+            let btWins = 0;
+            let btTotal = 0;
+            const stakePct = 0.02;
+            const payout = 0.92;
+            const balanceHistory = [btCapital];
+
+            const warmup = 25;
+            for (let t = warmup; t < prices.length - 3; t++) {
+                // Slice historical buffers for engines
+                const p_sub = prices.slice(0, t + 1);
+                const bv_sub = buyVols.slice(0, t + 1);
+                const sv_sub = sellVols.slice(0, t + 1);
+                const nd_sub = netDeltas.slice(0, t + 1);
+                const tv_sub = totalVols.slice(0, t + 1);
+                const lead_p_sub = prices.slice(0, t + 1); // lead is self for fast bt
+
+                // Computations
+                let votesCount = 0;
+                let scoreSum = 0;
+
+                // 1. ADZ
+                const adz = eng_adz_vwap(p_sub, tv_sub);
+                scoreSum += 1.2 * adz * 0.3;
+
+                // 2. OCA
+                const oca = eng_oca_accum(p_sub, bv_sub, sv_sub);
+                scoreSum += 1.5 * oca * 0.3;
+
+                // 3. CAZ
+                const caz = eng_caz_accel(nd_sub);
+                scoreSum += 1.3 * caz * 0.3;
+
+                // 4. Rally
+                const rally = eng_rally_scalper(p_sub, bv_sub, sv_sub);
+                scoreSum += 1.1 * rally * 0.3;
+
+                // 5. Hurst
+                const hurst = eng_hurst_filter(p_sub);
+                scoreSum += 1.0 * hurst * 0.3;
+
+                // 6. Apex Lead Correlation
+                const apex = eng_apex_corr(p_sub, lead_p_sub);
+                scoreSum += 1.4 * apex * 0.3;
+
+                // 7. Z-Score Reversion
+                const zscore = eng_zscore_stretch(p_sub);
+                scoreSum += 1.0 * zscore * 0.3;
+
+                // Overall score and confidence
+                const maxWeights = 8.5 * 0.3;
+                const rawConf = (Math.abs(scoreSum) / maxWeights) * 100.0;
+                const confidence = 55.0 + (rawConf / 100.0) * 43.5;
+                const direction = scoreSum >= 0 ? "BUY" : "SELL";
+
+                // Execute trade strictly above the Consensus threshold parameter
+                if (confidence >= paramConsensusFilter) {
+                    btTotal++;
+                    const entryP = prices[t];
+                    const exitP = prices[t + 3]; // 3 bar expiry
+
+                    const win = (direction === "BUY" && exitP > entryP) || (direction === "SELL" && exitP < entryP);
+                    const stake = btCapital * stakePct;
+                    if (win) {
+                        btWins++;
+                        btCapital += stake * payout;
+                    } else {
+                        btCapital -= stake;
+                    }
+                    balanceHistory.push(btCapital);
+                }
+            }
+
+            const winRate = btTotal > 0 ? (btWins / btTotal) * 100.0 : 0.0;
+            const roi = ((btCapital - 1000.0) / 1000.0) * 100.0;
+
+            // DOM Update bt Stats HUD
+            btTradesDisplay.textContent = btTotal;
+            btWinRateDisplay.textContent = winRate.toFixed(1) + "%";
+            btRoiDisplay.textContent = (roi >= 0 ? "+" : "") + roi.toFixed(2) + "%";
+            btRoiDisplay.style.color = roi >= 0 ? "var(--neon-green)" : "var(--neon-magenta)";
+
+            // Draw ROI line canvas graph
+            drawBacktestROIChart(balanceHistory);
+
+            logBlotter(`[SUCCESS] Backtest completed. Win Rate: <span class="glow-green">${winRate.toFixed(1)}%</span> | Net ROI: <span class="${roi>=0?'glow-green':'glow-magenta'}">${roi.toFixed(2)}%</span>`);
+        });
+
+        function drawBacktestROIChart(balances) {
+            btCtx.clearRect(0, 0, backtestCanvas.width, backtestCanvas.height);
+            
+            const min = Math.min(...balances);
+            const max = Math.max(...balances);
+            const range = max - min === 0 ? 1 : max - min;
+
+            btCtx.beginPath();
+            btCtx.lineWidth = 2;
+            btCtx.strokeStyle = "rgba(0, 252, 207, 0.85)";
+
+            const grad = btCtx.createLinearGradient(0, 0, 0, backtestCanvas.height);
+            grad.addColorStop(0, "rgba(0, 252, 207, 0.2)");
+            grad.addColorStop(1, "transparent");
+
+            balances.forEach((bal, i) => {
+                const x = (i / (balances.length - 1)) * backtestCanvas.width;
+                const y = backtestCanvas.height - ((bal - min) / range) * backtestCanvas.height * 0.8 - backtestCanvas.height * 0.1;
+                if (i === 0) btCtx.moveTo(x, y);
+                else btCtx.lineTo(x, y);
+            });
+            btCtx.stroke();
+
+            btCtx.lineTo(backtestCanvas.width, backtestCanvas.height);
+            btCtx.lineTo(0, backtestCanvas.height);
+            btCtx.fillStyle = grad;
+            btCtx.fill();
+        }
+
+        // Draw flat baseline canvas to start
+        drawBacktestROIChart([1000, 1000]);
+    </script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- CSP Header: Restricts sources to self and Google fonts, prevents inline script execution -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' wss://your-websocket-endpoint.com;">
+    <title>Apex Ultra-Granular Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <header>
+            <div class="logo">APEX<span>CORE</span></div>
+            <div id="connection-status" class="system-status">
+                <span class="status-dot"></span>
+                <span id="status-text">CONNECTING...</span>
+            </div>
+            <div class="sensitivity-label">THRESHOLD: 0.01%</div>
+        </header>
+
+        <main id="ticker-grid">
+            <!-- Tickers will be injected here -->
+        </main>
+
+        <footer>
+            <div class="footer-info">© 2026 APEX QUANTITATIVE ENGINES | ULTRA-GRANULAR MONITORING</div>
+            <div id="last-update">SYSTEM READY</div>
+        </footer>
+    </div>
+
+    <script>
+        /**
+         * Sanitization and Rendering Logic
+         * Addresses: NaN/Infinity checks, XSS prevention via textContent, and WebSocket recovery
+         */
+        const tickerGrid = document.getElementById('ticker-grid');
+        const statusText = document.getElementById('status-text');
+
+        function updateTicker(symbol, value) {
+            // 1. Input Validation & Sanitization
+            const numericValue = parseFloat(value);
+            const cleanValue = (Number.isFinite(numericValue)) ? numericValue.toFixed(4) : "0.0000";
+            const cleanSymbol = String(symbol).replace(/[^\w]/g, ''); // Sanitize symbol string
+
+            let el = document.getElementById(`ticker-${cleanSymbol}`);
+            if (!el) {
+                el = document.createElement('div');
+                el.id = `ticker-${cleanSymbol}`;
+                el.className = 'ticker-card';
+                tickerGrid.appendChild(el);
+            }
+            
+            // 2. Safe DOM Injection (textContent prevents XSS)
+            el.textContent = `${cleanSymbol}: ${cleanValue}`;
+        }
+
+        function connect() {
+            const ws = new WebSocket('wss://your-websocket-endpoint.com');
+
+            ws.onopen = () => {
+                statusText.textContent = "LIVE WEBSOCKET ACTIVE";
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    updateTicker(data.symbol, data.price);
+                } catch (e) {
+                    console.error("Malformed data packet");
+                }
+            };
+
+            // 3. WebSocket Error Handling & State Recovery
+            ws.onclose = () => {
+                statusText.textContent = "CONNECTION LOST - RETRYING...";
+                setTimeout(connect, 5000); // Exponential backoff could be added here
+            };
+
+            ws.onerror = () => {
+                ws.close();
+            };
+        }
+
+        connect();
+    </script>
+</body>
+</html>

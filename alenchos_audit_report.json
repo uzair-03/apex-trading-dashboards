@@ -1,0 +1,524 @@
+{
+  "apex-statarb-dashboard": {
+    "description": "A real-time trading dashboard for statistical arbitrage that supports automated, manual, and AI-driven (Gemini) trading modes across multiple crypto pairs.",
+    "audits": {
+      "src/lib/simulator.ts": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 2.7,
+        "purpose": "Simulates a statistical arbitrage trading environment by calculating lead-lag price relationships, z-scores, and PnL for various crypto pairs.",
+        "notes": [
+          "Score 65/100 | Complete the 'tick' function, wrap mathematical operations in validation checks (isFinite), and ensure the state update logic is atomic to prevent partial state application."
+        ]
+      },
+      "src/App.tsx": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 3.1,
+        "purpose": "A real-time trading dashboard for statistical arbitrage that supports automated, manual, and AI-driven (Gemini) trading modes across multiple crypto pairs.",
+        "notes": [
+          "Score 65/100 | Complete the truncated JSX structure, implement a React Error Boundary, and add input validation for state values (e.g., check for NaN/Infinity) before rendering them in the UI."
+        ]
+      }
+    }
+  },
+  "apex-live-dashboard": {
+    "description": "This dashboard provides real-time, ultra-granular quantitative data visualization via a WebSocket-fed ticker grid.",
+    "audits": {
+      "app.js": {
+        "passed": true,
+        "cycles": 1,
+        "flaws_eliminated": 5,
+        "time_sec": 6.17,
+        "purpose": "This dashboard provides real-time cryptocurrency price tracking and volatility-based ETA projections for specific trading pairs via Binance WebSocket streams.",
+        "notes": [
+          "Score 45/100 | Implement robust error handling for the WebSocket (onerror), add a check to ensure 'mockHurst' is non-zero before division, and verify the existence of 'last-update' before setting innerText."
+        ]
+      },
+      "index.html": {
+        "passed": true,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 32.96,
+        "purpose": "This dashboard provides real-time, ultra-granular quantitative data visualization via a WebSocket-fed ticker grid.",
+        "notes": [
+          "Score 45/100 | Implement a strict Content Security Policy (CSP), add a robust WebSocket heartbeat/reconnection handler, and sanitize all dynamic data injected into #ticker-grid using textContent instead of innerHTML."
+        ]
+      }
+    }
+  },
+  "apex-binary-mtf": {
+    "description": "A high-frequency trading dashboard designed to visualize multi-timeframe (MTF) market signals, Z-scores, and Hurst exponent metrics for binary options execution.",
+    "audits": {
+      "mtf_matrix_engine.py": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 1,
+        "time_sec": 29.24,
+        "notes": [
+          "Score 95/100 | None"
+        ]
+      },
+      "terminal_ui.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 5,
+        "time_sec": 22.58,
+        "purpose": "A high-frequency trading dashboard designed to visualize multi-timeframe (MTF) market signals, Z-scores, and Hurst exponent metrics for binary options execution.",
+        "notes": [
+          "Score 45/100 | Complete the document structure, implement a robust WebSocket manager with auto-reconnect and error-state handling, sanitize all dynamic text injections using textContent, and attach event listeners to action buttons with input validation for numerical calculations."
+        ]
+      },
+      "paper_trader.py": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 35.0,
+        "notes": [
+          "Score 85/100 | Remove hardcoded Windows-specific paths in favor of environment variables or relative paths. Add validation for input data lists (e.g., length checks) before passing them to the matrix engine to ensure robustness."
+        ]
+      }
+    }
+  },
+  "us-options-dashboard": {
+    "description": "This dashboard provides a real-time monitoring interface for tracking 1DTE options alerts and market data for mega-cap tech stocks.",
+    "audits": {
+      "index.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 12.27,
+        "purpose": "This dashboard provides a real-time monitoring interface for tracking 1DTE options alerts and market data for mega-cap tech stocks.",
+        "notes": [
+          "Score 45/100 | Complete the script implementation using textContent or DOM element creation instead of innerHTML to prevent XSS, and implement robust try-catch blocks for all network requests."
+        ]
+      },
+      "pullback_dashboard.py": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 1,
+        "time_sec": 24.03,
+        "notes": [
+          "Score 95/100 | None"
+        ]
+      }
+    }
+  },
+  "btc-leadlag-backtester": {
+    "description": "A UI dashboard for backtesting Bitcoin lead-lag trading strategies against various altcoins to analyze binary trade accuracy and ROI.",
+    "audits": {
+      "backtest.js": {
+        "passed": true,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 8.8,
+        "purpose": "This script performs a lead-lag backtest by calculating cross-correlation between BTC and altcoin returns to simulate momentum-based trading strategies.",
+        "notes": [
+          "Score 65/100 | Add a safety check in crossCorrelation to ensure the denominator is greater than Number.EPSILON before division. Additionally, sanitize the 'symbol' input against a whitelist of allowed tickers to prevent URL injection."
+        ]
+      },
+      "index.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 8.49,
+        "purpose": "A UI dashboard for backtesting Bitcoin lead-lag trading strategies against various altcoins to analyze binary trade accuracy and ROI.",
+        "notes": [
+          "Score 45/100 | Complete the HTML document, implement a robust JavaScript controller with input sanitization (to prevent NaN/Infinity errors), and add event listeners to the UI controls to handle the backtesting logic."
+        ]
+      }
+    }
+  },
+  "crypto-pump-dump-dashboard": {
+    "description": "A real-time crypto market monitoring dashboard for tracking pump and dump activity across Binance Futures contracts.",
+    "audits": {
+      "index.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 2.19,
+        "purpose": "A real-time crypto market monitoring dashboard for tracking pump and dump activity across Binance Futures contracts.",
+        "notes": [
+          "Score 45/100 | Complete the implementation by adding a robust JavaScript module that includes WebSocket error handling (reconnection logic), input sanitization (using textContent instead of innerHTML), and arithmetic checks (isFinite/NaN checks) for all financial calculations."
+        ]
+      }
+    }
+  },
+  "live-paper-dashboard": {
+    "description": "This dashboard provides a real-time monitoring interface for a cryptocurrency paper-trading bot, tracking active positions and market order flow.",
+    "audits": {
+      "index.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 2.97,
+        "purpose": "This dashboard provides a real-time monitoring interface for a cryptocurrency paper-trading bot, tracking active positions and market order flow.",
+        "notes": [
+          "Score 45/100 | Complete the HTML document structure, implement a robust JavaScript controller to handle WebSocket data with input sanitization (DOMPurify), and add error boundaries for mathematical operations (e.g., checking for division by zero or NaN in PnL calculations)."
+        ]
+      }
+    }
+  },
+  "full-30d-strategy-showdown": {
+    "description": "This dashboard visualizes and compares the performance metrics of various automated crypto trading strategies over a 30-day period.",
+    "audits": {
+      "index.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 5,
+        "time_sec": 2.24,
+        "purpose": "This dashboard visualizes and compares the performance metrics of various automated crypto trading strategies over a 30-day period.",
+        "notes": [
+          "Score 45/100 | Complete the 'strategies' array, implement the 'showTab' and 'renderFrontier' functions, and ensure all dynamic content is sanitized using textContent instead of innerHTML to prevent potential XSS if data sources become external."
+        ]
+      }
+    }
+  },
+  "whale-vs-retail-charts": {
+    "description": "This dashboard visualizes historical cryptocurrency order flow data to identify potential short squeeze opportunities by comparing whale money ratios against retail trader sentiment.",
+    "audits": {
+      "index.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 3.09,
+        "purpose": "This dashboard visualizes historical cryptocurrency order flow data to identify potential short squeeze opportunities by comparing whale money ratios against retail trader sentiment.",
+        "notes": [
+          "Score 45/100 | Complete the JavaScript implementation to include the `switchCoin` function, implement input sanitization for all data rendering, and add defensive checks (e.g., `if (val === 0) return;`) to prevent division-by-zero errors in SVG coordinate calculations."
+        ]
+      }
+    }
+  },
+  "strategy-comparison-audit": {
+    "description": "This dashboard provides a comparative risk-reward analysis of five different financial strategies, ranging from high-risk crypto trading to low-risk physical goods arbitrage.",
+    "audits": {
+      "index.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 4.07,
+        "purpose": "This dashboard provides a comparative risk-reward analysis of five different financial strategies, ranging from high-risk crypto trading to low-risk physical goods arbitrage.",
+        "notes": [
+          "Score 45/100 | Complete the closing tags for the HTML structure, define the CSS variables in the :root block, and implement the 'showTab' JavaScript function to toggle the 'display' property of the tab panels."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-binary-center": {
+    "description": "A real-time binary options trading signal dashboard that calculates trade stakes based on BTC momentum and user-defined risk parameters.",
+    "audits": {
+      "APEX_BINARY_CENTER.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 5,
+        "time_sec": 1.83,
+        "purpose": "A real-time binary options trading signal dashboard that calculates trade stakes based on BTC momentum and user-defined risk parameters.",
+        "notes": [
+          "Score 35/100 | Complete the script block to handle WebSocket data, implement input validation to prevent NaN values in calculations, and add event listeners to update the 'Recommended Stake' dynamically."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-binary-ultra-terminal": {
+    "description": "A binary options trading signal dashboard designed to visualize market delta and track compounding recovery cycles.",
+    "audits": {
+      "APEX_BINARY_ULTRA_TERMINAL.html": {
+        "passed": true,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 8.29,
+        "purpose": "A binary options trading signal dashboard designed to visualize market delta and track compounding recovery cycles.",
+        "notes": [
+          "Score 45/100 | Complete the JavaScript implementation to include robust error handling for data streams, input validation for financial calculations to prevent NaN, and event listeners for the interactive dashboard components."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-directional-predictor": {
+    "description": "A quantitative financial dashboard designed to visualize and predict directional market trends using real-time data inputs.",
+    "audits": {
+      "APEX_DIRECTIONAL_PREDICTOR.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 2.32,
+        "purpose": "A quantitative financial dashboard designed to visualize and predict directional market trends using real-time data inputs.",
+        "notes": [
+          "Score 45/100 | Complete the document structure, implement a robust WebSocket handler with error recovery (reconnect logic), bind slider inputs to state variables, and sanitize all dynamic content injected into the DOM."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-ensemble-terminal": {
+    "description": "This dashboard serves as a control interface for an ensemble consensus matrix, likely used for monitoring or backtesting algorithmic trading or data analysis models.",
+    "audits": {
+      "APEX_ENSEMBLE_TERMINAL.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 5,
+        "time_sec": 47.37,
+        "purpose": "This dashboard serves as a control interface for an ensemble consensus matrix, likely used for monitoring or backtesting algorithmic trading or data analysis models.",
+        "notes": [
+          "Score 45/100 | Complete the HTML document, implement a robust JavaScript controller to handle input sanitization, bind event listeners to all controls, and add a WebSocket state machine with reconnection logic and error handling."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-futures-scalper": {
+    "description": "A financial dashboard interface designed to visualize real-time futures scalping data, capital allocation sets, and signal triggers.",
+    "audits": {
+      "APEX_FUTURES_SCALPER.html": {
+        "passed": true,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 7.45,
+        "purpose": "A financial dashboard interface designed to visualize real-time futures scalping data, capital allocation sets, and signal triggers.",
+        "notes": [
+          "Score 45/100 | Complete the JavaScript logic, implement robust error handling for WebSocket data streams, ensure all mathematical operations include checks for division by zero, and add input validation for any user-facing controls."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-lala-auto-trader": {
+    "description": "A real-time financial trading dashboard for monitoring 1-minute market signals and executing automated trades.",
+    "audits": {
+      "APEX_LALA_AUTO_TRADER.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 5,
+        "time_sec": 2.0,
+        "purpose": "A real-time financial trading dashboard for monitoring 1-minute market signals and executing automated trades.",
+        "notes": [
+          "Score 45/100 | Complete the HTML document, implement a robust WebSocket wrapper with exponential backoff, sanitize all incoming data before DOM injection using textContent, and add validation logic for all numeric inputs to prevent NaN/division-by-zero errors."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-lead-lag-terminal": {
+    "description": "A financial dashboard designed for monitoring lead-lag correlations between assets and managing a 10-set compounding recovery strategy.",
+    "audits": {
+      "APEX_LEAD_LAG_TERMINAL.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 12.41,
+        "purpose": "A financial dashboard designed for monitoring lead-lag correlations between assets and managing a 10-set compounding recovery strategy.",
+        "notes": [
+          "Score 45/100 | Complete the implementation of the script tag, add a try-catch block for WebSocket message parsing, implement NaN checks for all financial calculations, and use textContent instead of innerHTML for all dynamic data updates to prevent XSS."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-master-simulator": {
+    "description": "A dashboard interface for simulating binary options trading with automated signal processing and risk management.",
+    "audits": {
+      "APEX_MASTER_SIMULATOR.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 5,
+        "time_sec": 8.76,
+        "purpose": "A dashboard interface for simulating binary options trading with automated signal processing and risk management.",
+        "notes": [
+          "Score 45/100 | Complete the HTML document, implement a robust JavaScript controller to handle state, sanitize all user inputs before DOM injection, and add error handling for WebSocket/API connections."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-multidot-predictor": {
+    "description": "A quantitative dashboard designed to visualize and predict fractal multi-dot patterns for financial or algorithmic analysis.",
+    "audits": {
+      "APEX_MULTIDOT_PREDICTOR.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 1.95,
+        "purpose": "A quantitative dashboard designed to visualize and predict fractal multi-dot patterns for financial or algorithmic analysis.",
+        "notes": [
+          "Score 45/100 | Complete the HTML structure, implement a robust JavaScript controller to handle slider inputs, add WebSocket error handling (onclose/onerror), and sanitize all dynamic text outputs to prevent XSS."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-oracle": {
+    "description": "This dashboard serves as a placeholder interface for a quantitative market prediction tool that currently lacks functional connectivity to live financial data streams.",
+    "audits": {
+      "APEX_ORACLE.html": {
+        "passed": true,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 17.46,
+        "purpose": "This dashboard serves as a placeholder interface for a quantitative market prediction tool that currently lacks functional connectivity to live financial data streams.",
+        "notes": [
+          "Score 45/100 | Implement a robust WebSocket client using the Binance WSS API with proper error handling (onclose/onerror), replace hardcoded simulation with real-time data processing, and sanitize all incoming data before DOM injection."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-otc-lala-paper-trader": {
+    "description": "This dashboard serves as a high-frequency OTC paper trading interface for monitoring and executing simulated financial derivatives.",
+    "audits": {
+      "APEX_OTC_LALA_PAPER_TRADER.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 10.71,
+        "purpose": "This dashboard serves as a high-frequency OTC paper trading interface for monitoring and executing simulated financial derivatives.",
+        "notes": [
+          "Score 45/100 | Implement a robust JavaScript controller to handle WebSocket lifecycle events, sanitize all dynamic DOM injections using textContent, and add input validation for numeric fields to prevent NaN/Infinity errors during trade calculations."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-paper-trader": {
+    "description": "A paper-trading dashboard that simulates isolated compounding across 10 sets by alternating between BTC/ETH trades and distributing results across all sets.",
+    "audits": {
+      "APEX_PAPER_TRADER.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 7.18,
+        "purpose": "A paper-trading dashboard that simulates isolated compounding across 10 sets by alternating between BTC/ETH trades and distributing results across all sets.",
+        "notes": [
+          "Score 45/100 | Complete the 'resolveTrades' function, implement robust WebSocket error handling (reconnection logic), and ensure all state variables are reset to defaults when the system is stopped."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-station": {
+    "description": "A real-time cryptocurrency trading dashboard that monitors price volatility and BTC market regime to suggest strike actions.",
+    "audits": {
+      "APEX_STATION.html": {
+        "passed": true,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 13.88,
+        "purpose": "A real-time cryptocurrency trading dashboard that monitors price volatility and BTC market regime to suggest strike actions.",
+        "notes": [
+          "Score 45/100 | Complete the 'analyze' function, add a WebSocket reconnection strategy, and implement a guard clause for 'avg_diff' to prevent division by zero."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-stock-crypto-sniper": {
+    "description": "A financial dashboard designed to monitor and identify lead-lag arbitrage opportunities between stock and cryptocurrency assets.",
+    "audits": {
+      "APEX_STOCK_CRYPTO_SNIPER.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 3.01,
+        "purpose": "A financial dashboard designed to monitor and identify lead-lag arbitrage opportunities between stock and cryptocurrency assets.",
+        "notes": [
+          "Score 45/100 | Complete the HTML structure, implement a robust WebSocket client with error handling (onclose/onerror), define the 'triggerManualScan' function, and ensure all dynamic data injected into the DOM is sanitized using textContent or a DOMPurify equivalent."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-ultra-scanner": {
+    "description": "A high-frequency lead-lag arbitrage dashboard designed to visualize real-time price discrepancies and trade execution signals.",
+    "audits": {
+      "APEX_ULTRA_SCANNER.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 5,
+        "time_sec": 1.87,
+        "purpose": "A high-frequency lead-lag arbitrage dashboard designed to visualize real-time price discrepancies and trade execution signals.",
+        "notes": [
+          "Score 45/100 | Complete the document structure, implement a robust WebSocket state machine with reconnection logic, sanitize all incoming data before DOM injection, and attach event listeners to all interactive elements to prevent dead-state UI."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-volume-delta-terminal": {
+    "description": "This dashboard serves as a visual interface for monitoring and predicting volume-delta metrics in a high-frequency trading or data-stream environment.",
+    "audits": {
+      "APEX_VOLUME_DELTA_TERMINAL.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 8.04,
+        "purpose": "This dashboard serves as a visual interface for monitoring and predicting volume-delta metrics in a high-frequency trading or data-stream environment.",
+        "notes": [
+          "Score 45/100 | Complete the HTML document structure, implement a robust JavaScript controller to handle WebSocket lifecycle events (onopen, onmessage, onerror, onclose), and add input sanitization/validation logic for all control elements to prevent runtime calculation errors."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/multi-asset-apex-scanner": {
+    "description": "A multi-asset market scanner dashboard designed to monitor real-time price action and generate trading signals based on user-defined sensitivity and timeframe parameters.",
+    "audits": {
+      "MULTI_ASSET_APEX_SCANNER.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 5,
+        "time_sec": 2.04,
+        "purpose": "A multi-asset market scanner dashboard designed to monitor real-time price action and generate trading signals based on user-defined sensitivity and timeframe parameters.",
+        "notes": [
+          "Score 45/100 | Complete the HTML structure, implement a robust WebSocket handler with error recovery (reconnect logic), sanitize all dynamic DOM injections, and add input validation for the sensitivity range to prevent division by zero."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/sniper-alarm": {
+    "description": "A real-time cryptocurrency dashboard that monitors BTC and four altcoins via Binance WebSockets to trigger visual and audio alerts during high-volatility market events.",
+    "audits": {
+      "SNIPER_ALARM.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 5,
+        "time_sec": 2.81,
+        "purpose": "A real-time cryptocurrency dashboard that monitors BTC and four altcoins via Binance WebSockets to trigger visual and audio alerts during high-volatility market events.",
+        "notes": [
+          "Score 45/100 | Complete the script block to include proper WebSocket 'onclose' reconnection logic, validate 'data.c' before parsing to avoid NaN, and implement the missing logic for calculating 5m price movements and triggering the global alert."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/xrp-lead-lag-scanner": {
+    "description": "A paper-trading dashboard designed to monitor Bitcoin price momentum and execute simulated XRP trades based on lead-lag correlation.",
+    "audits": {
+      "XRP_LEAD_LAG_SCANNER.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 1.87,
+        "purpose": "A paper-trading dashboard designed to monitor Bitcoin price momentum and execute simulated XRP trades based on lead-lag correlation.",
+        "notes": [
+          "Score 45/100 | Complete the JavaScript implementation by defining startScanner/stopScanner, implementing a robust WebSocket handler with input sanitization (using textContent instead of innerHTML), and adding validation for numeric inputs to prevent NaN/Infinity errors."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/apex-costanza-report": {
+    "description": "This dashboard visualizes the performance metrics of the 'Costanza' trading strategy, comparing inverse accuracy and ROI across various cryptocurrency pairs.",
+    "audits": {
+      "apex_costanza_report.html": {
+        "passed": false,
+        "cycles": 1,
+        "flaws_eliminated": 4,
+        "time_sec": 2.06,
+        "purpose": "This dashboard visualizes the performance metrics of the 'Costanza' trading strategy, comparing inverse accuracy and ROI across various cryptocurrency pairs.",
+        "notes": [
+          "Score 45/100 | Complete the closing tags for the grid and container, remove the local file system path for the image, and implement a Content Security Policy (CSP) to prevent unauthorized resource loading."
+        ]
+      }
+    }
+  },
+  "standalone-terminals/index": {
+    "description": "This dashboard provides a real-time lead-lag correlation monitor for BTC/ETC pairs with automated paper trading and audit logging capabilities.",
+    "audits": {
+      "index.html": {
+        "passed": true,
+        "cycles": 1,
+        "flaws_eliminated": 5,
+        "time_sec": 6.29,
+        "purpose": "This dashboard provides a real-time lead-lag correlation monitor for BTC/ETC pairs with automated paper trading and audit logging capabilities.",
+        "notes": [
+          "Score 45/100 | Implement a robust WebSocket wrapper with heartbeat monitoring, sanitize all dynamic data injected into the DOM using textContent instead of innerHTML, and complete the truncated markup to ensure valid DOM parsing."
+        ]
+      }
+    }
+  }
+}

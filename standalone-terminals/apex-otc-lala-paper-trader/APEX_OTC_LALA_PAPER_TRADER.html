@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APEX LALA OTC LIVE COCKPIT</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-dark: #06060c;
+    --panel-bg: rgba(14, 14, 26, 0.7);
+    --accent-glow: rgba(0, 245, 212, 0.15);
+    --emerald-green: #00e676;
+    --magenta-red: #ff3d6b;
+    --neon-blue: #00f5d4;
+    --gold: #ffd600;
+    --text-primary: #ffffff;
+    --text-muted: #747488;
+    --border-color: rgba(255, 255, 255, 0.05);
+    --glass-glow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Outfit', sans-serif;
+  }
+
+  body {
+    background: var(--bg-dark);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 24px;
+    background-image: radial-gradient(circle at 0% 0%, rgba(0, 245, 212, 0.06), transparent 50%),
+                      radial-gradient(circle at 100% 100%, rgba(255, 61, 107, 0.04), transparent 50%);
+    overflow-x: hidden;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    backdrop-filter: blur(12px);
+    margin-bottom: 24px;
+    box-shadow: var(--glass-glow);
+  }
+
+  .header h1 {
+    font-weight: 900;
+    font-size: 2rem;
+    letter-spacing: -1.5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .header h1 span {
+    color: var(--neon-blue);
+    text-shadow: 0 0 15px rgba(0, 245, 212, 0.4);
+  }
+
+  .header-badge {
+    background: rgba(0, 245, 212, 0.08);
+    border: 1px solid rgba(0, 245, 212, 0.2);
+    color: var(--neon-blue);
+    padding: 6px 12px;
+    border-radius: 30px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* SYSTEM GRID */
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 1024px) {
+    .dashboard-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* PANEL TEMPLATE */
+  .panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 24px;
+    backdrop-filter: blur(12px);
+    box-shadow: var(--glass-glow);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .panel-title {
+    font-size: 0.95rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* PARAMETER INPUTS */
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .control-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .control-input {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    transition: all 0.2s;
+  }
+
+  .control-input:focus {
+    outline: none;
+    border-color: var(--neon-blue);
+    box-shadow: 0 0 10px rgba(0, 245, 212, 0.2);
+  }
+
+  .btn {
+    background: var(--neon-blue);
+    color: #000;
+    border: none;
+    padding: 14px 28px;
+    border-radius: 12px;
+    font-weight: 900;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0, 245, 212, 0.2);
+  }
+
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 245, 212, 0.35);
+    filter: brightness(1.1);
+  }
+
+  .btn.active {
+    background: var(--magenta-red);
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(255, 61, 107, 0.2);
+  }
+
+  .btn.active:hover {
+    box-shadow: 0 6px 20px rgba(255, 61, 107, 0.35);
+  }
+
+  .btn-vault {
+    background: rgba(255, 214, 0, 0.1);
+    color: var(--gold);
+    border: 1px solid rgba(255, 214, 0, 0.3);
+  }
+
+  .btn-vault:hover {
+    background: rgba(255, 214, 0, 0.2);
+    box-shadow: 0 6px 20px rgba(255, 214, 0, 0.2);
+  }
+
+  /* STATS BOXES */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  @media (max-width: 768px) {
+    .stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .stat-card {
+    background: rgba(14, 14, 26, 0.5);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: var(--neon-blue);
+  }
+
+  .stat-card.up::before { background: var(--emerald-green); }
+  .stat-card.down::before { background: var(--magenta-red); }
+  .stat-card.gold::before { background: var(--gold); }
+
+  .stat-val {
+    font-size: 1.8rem;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  /* CENTRAL MAIN GRID */
+  .main-content {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 24px;
+  }
+
+  /* REALTIME INDICATORS HUD */
+  .hud-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .hud-card {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .hud-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+
+  .hud-val.call { color: var(--emerald-green); }
+  .hud-val.put { color: var(--magenta-red); }
+  .hud-val.neutral { color: var(--text-muted); }
+
+  /* CHART AREA */
+  .chart-container {
+    background: rgba(14, 14, 26, 0.5);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 20px;
+    height: 250px;
+    position: relative;
+  }
+
+  canvas {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  /* TRADE BLOTTER LEDGER */
+  .ledger-panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 24px;
+    backdrop-filter: blur(12px);
+    box-shadow: var(--glass-glow);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    font-size: 0.85rem;
+  }
+
+  th {
+    color: var(--text-muted);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 0.65rem;
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  td {
+    padding: 14px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+    font-family: 'Outfit', sans-serif;
+  }
+
+  .mono {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+  }
+
+  .badge {
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+  }
+
+  .badge.call {
+    background: rgba(0, 230, 118, 0.1);
+    color: var(--emerald-green);
+    border: 1px solid rgba(0, 230, 118, 0.2);
+  }
+
+  .badge.put {
+    background: rgba(255, 61, 107, 0.1);
+    color: var(--magenta-red);
+    border: 1px solid rgba(255, 61, 107, 0.2);
+  }
+
+  .badge.tie {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-muted);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  .pnl-green { color: var(--emerald-green); font-weight: 700; }
+  .pnl-red { color: var(--magenta-red); font-weight: 700; }
+  .pnl-gray { color: var(--text-muted); font-weight: 700; }
+
+  /* FLASH ALERT SHIELD */
+  .vault-flash {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    background: rgba(255, 214, 0, 0.95);
+    color: #000;
+    padding: 16px 24px;
+    border-radius: 12px;
+    font-weight: 900;
+    font-size: 0.95rem;
+    box-shadow: 0 10px 30px rgba(255, 214, 0, 0.4);
+    z-index: 1000;
+    transform: translateY(-100px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  .vault-flash.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+<div class="vault-flash" id="vault-flash">
+  [🏆 BANKROLL ACCUMULATED] $19,000 Profit Successfully Withdrawn & Transferred to Vault! Resetting principal to $1,000.
+</div>
+
+<div class="container">
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <h1>APEX <span>LALA OTC COCKPIT</span></h1>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px">Lala Dual-Engine Protocol (Hurst + Z-Score Reversion) | Real-time EUR/USD OTC Paper Compounding</div>
+    </div>
+    <span class="header-badge" id="broker-status">Connecting to Feed...</span>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="dashboard-grid">
+    <!-- CONTROLS SIDEBAR -->
+    <div class="panel">
+      <div class="panel-title">SYSTEM CONFIGURATION</div>
+      
+      <div class="control-group">
+        <label class="control-label">Premium Payout (%)</label>
+        <input type="number" class="control-input" id="payout-input" value="92" min="50" max="100" onchange="updateSettings()">
+      </div>
+
+      <div class="control-group">
+        <label class="control-label">Half-Kelly Wager (%)</label>
+        <input type="number" class="control-input" id="stake-input" value="15" min="1" max="50" onchange="updateSettings()">
+      </div>
+
+      <div class="control-group">
+        <label class="control-label">Withdraw Target ($)</label>
+        <input type="number" class="control-input" id="target-input" value="20000" min="5000" max="100000" onchange="updateSettings()">
+      </div>
+
+      <div class="control-group" style="margin-top:10px">
+        <button class="btn" id="start-btn" onclick="toggleTrading()">&#9654; Start Paper Trading</button>
+      </div>
+
+      <div class="control-group">
+        <button class="btn btn-vault" id="withdraw-btn" onclick="manualWithdraw()" disabled>🏆 Manual Profit Withdraw</button>
+      </div>
+      
+      <div style="font-size:0.7rem;color:var(--text-muted);line-height:1.4">
+        * <b>Live Paper Trading</b> streams real EUR/USDT close pricing from Binance, rounded strictly to 5 decimal places, mirroring live currency OTC feeds.
+      </div>
+    </div>
+
+    <!-- MAIN DASHBOARD -->
+    <div class="main-content">
+      <!-- STATS & HUD GRID -->
+      <div style="display:flex;flex-direction:column;gap:24px">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-val mono" id="stat-running-bal">$1,000.00</div>
+            <div class="stat-label">Running Balance</div>
+          </div>
+          <div class="stat-card" id="roi-card">
+            <div class="stat-val mono" id="stat-roi">0.00%</div>
+            <div class="stat-label">Compounded ROI</div>
+          </div>
+          <div class="stat-card gold">
+            <div class="stat-val mono" id="stat-vault">$0.00</div>
+            <div class="stat-label">Profit Vault Balance</div>
+          </div>
+          <div class="stat-card" id="accuracy-card">
+            <div class="stat-val mono" id="stat-accuracy">0.0%</div>
+            <div class="stat-label">Win Rate (excluding Ties)</div>
+          </div>
+        </div>
+
+        <!-- REALTIME HUD -->
+        <div class="hud-grid">
+          <div class="hud-card">
+            <div class="stat-label">Live EUR/USDT Spot</div>
+            <div class="hud-val mono" id="hud-price">1.08500</div>
+          </div>
+          <div class="hud-card">
+            <div class="stat-label">Hurst Exponent (Regime)</div>
+            <div class="hud-val mono" id="hud-hurst">0.5000</div>
+          </div>
+          <div class="hud-card">
+            <div class="stat-label">Lala Z-Score Solver</div>
+            <div class="hud-val mono" id="hud-zscore">0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHART COMPONENT -->
+      <div class="chart-container">
+        <div class="panel-title" style="border:none;margin-bottom:10px">Compounded Equity Curve</div>
+        <canvas id="equity-chart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEDGER PANEL -->
+  <div class="ledger-panel">
+    <div class="panel-title">
+      <span>&#128220; COMPREHENSIVE COMPANION JOURNAL</span>
+      <span style="font-size:0.7rem;color:var(--text-muted);font-weight:normal" id="stat-trade-count">Total Trades: 0 (0W / 0L / 0T)</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Index / Time</th>
+            <th>Type</th>
+            <th>Wager Sizing</th>
+            <th>Entry Price</th>
+            <th>Expiry Price</th>
+            <th>Lala Indicators</th>
+            <th>Result</th>
+            <th>Compounded Balance</th>
+          </tr>
+        </thead>
+        <tbody id="ledger-body">
+          <tr>
+            <td colspan="8" style="text-align:center;color:var(--text-muted);padding:40px">
+              Press <b>Start Paper Trading</b> to stream live EUR/USDT decimals and solve Lala Consensus on-the-fly.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Core Settings
+  let payoutRate = 0.92;
+  let stakePct = 0.15; // 15% Half Kelly
+  let withdrawTarget = 20000;
+  
+  let isRunning = false;
+  let socket = null;
+  
+  // Bankroll Variables
+  let initialCapital = 1000.0;
+  let runningBal = 1000.0;
+  let vaultBal = 0.0;
+  
+  // Statistical arrays
+  let priceHistory = [];
+  let zScoreHistory = [];
+  let equityHistory = [1000.0];
+  
+  // Live Active Trade
+  let activeTrade = null;
+  let tradeIndex = 0;
+  
+  // Win counters
+  let wins = 0;
+  let losses = 0;
+  let ties = 0;
+  
+  // Indicator buffers
+  const HURST_PERIOD = 24;
+  const Z_PERIOD = 20;
+
+  // Initialize Equity Chart
+  const canvas = document.getElementById('equity-chart');
+  const ctx = canvas.getContext('2d');
+  
+  function drawChart() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Set internal canvas resolution
+    canvas.width = canvas.parentElement.clientWidth;
+    canvas.height = canvas.parentElement.clientHeight - 40;
+    
+    const margin = 20;
+    const chartW = canvas.width - (margin * 2);
+    const chartH = canvas.height - (margin * 2);
+    
+    if (equityHistory.length < 2) {
+      // Draw baseline
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(margin, margin + chartH);
+      ctx.lineTo(margin + chartW, margin + chartH);
+      ctx.stroke();
+      return;
+    }
+    
+    const maxVal = Math.max(...equityHistory, withdrawTarget) * 1.1;
+    const minVal = Math.min(...equityHistory, 1000) * 0.9;
+    const range = maxVal - minVal;
+    
+    // Draw target line (gold)
+    const targetY = margin + chartH - (((withdrawTarget - minVal) / range) * chartH);
+    ctx.strokeStyle = 'rgba(255, 214, 0, 0.3)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(margin, targetY);
+    ctx.lineTo(margin + chartW, targetY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    // Draw equity line
+    ctx.strokeStyle = '#00f5d4';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    
+    for (let i = 0; i < equityHistory.length; i++) {
+      const x = margin + ((i / (equityHistory.length - 1)) * chartW);
+      const y = margin + chartH - (((equityHistory[i] - minVal) / range) * chartH);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    
+    // Glow effect
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = 'rgba(0, 245, 212, 0.3)';
+    ctx.stroke();
+    ctx.shadowBlur = 0; // reset
+  }
+  
+  window.addEventListener('resize', drawChart);
+  drawChart();
+
+  function updateSettings() {
+    payoutRate = parseFloat(document.getElementById('payout-input').value) / 100.0;
+    stakePct = parseFloat(document.getElementById('stake-input').value) / 100.0;
+    withdrawTarget = parseFloat(document.getElementById('target-input').value);
+    
+    document.getElementById('stat-running-bal').textContent = '$' + runningBal.toFixed(2);
+    checkTargetReach();
+    drawChart();
+  }
+
+  function toggleTrading() {
+    const btn = document.getElementById('start-btn');
+    isRunning = !isRunning;
+    
+    if (isRunning) {
+      btn.textContent = '⏸ Stop Paper Trading';
+      btn.className = 'btn active';
+      document.getElementById('broker-status').textContent = 'Live Feed Active';
+      document.getElementById('broker-status').style.borderColor = 'var(--emerald-green)';
+      document.getElementById('broker-status').style.color = 'var(--emerald-green)';
+      
+      startWS();
+    } else {
+      btn.textContent = '▶ Start Paper Trading';
+      btn.className = 'btn';
+      document.getElementById('broker-status').textContent = 'FEED CONNECTED';
+      document.getElementById('broker-status').style.borderColor = 'rgba(0, 245, 212, 0.2)';
+      document.getElementById('broker-status').style.color = 'var(--neon-blue)';
+      
+      stopWS();
+    }
+  }
+
+  function startWS() {
+    socket = new WebSocket('wss://stream.binance.com:9443/ws/eurusdt@trade');
+    socket.onmessage = (e) => {
+      const data = JSON.parse(e.data);
+      const rawPrice = parseFloat(data.p);
+      const roundedPrice = Math.round(rawPrice * 100000) / 100000; // Round to 5 decimals
+      
+      document.getElementById('hud-price').textContent = roundedPrice.toFixed(5);
+      
+      priceHistory.push(roundedPrice);
+      if (priceHistory.length > 200) priceHistory.shift();
+      
+      calculateIndicators();
+      evaluateSignals(roundedPrice);
+    };
+    
+    socket.onerror = (err) => console.error("WS Error:", err);
+  }
+
+  function stopWS() {
+    if (socket) {
+      socket.close();
+      socket = null;
+    }
+  }
+
+  // --- MATH INDICATORS ---
+  function calculateIndicators() {
+    if (priceHistory.length < Z_PERIOD) return;
+    
+    // Z-Score
+    const recent = priceHistory.slice(-Z_PERIOD);
+    const mean = recent.reduce((a, b) => a + b, 0) / Z_PERIOD;
+    const variance = recent.reduce((a, b) => a + (b - mean) ** 2, 0) / Z_PERIOD;
+    const stdDev = Math.sqrt(variance);
+    const currPrice = priceHistory[priceHistory.length - 1];
+    
+    const zScore = stdDev === 0 ? 0.00 : (currPrice - mean) / stdDev;
+    zScoreHistory.push(zScore);
+    if (zScoreHistory.length > 200) zScoreHistory.shift();
+    
+    document.getElementById('hud-zscore').textContent = (zScore >= 0 ? '+' : '') + zScore.toFixed(2);
+    
+    // Hurst Exponent (Fractal Variance Approximation)
+    let hurst = 0.5000;
+    if (priceHistory.length >= HURST_PERIOD * 2) {
+      const p1 = priceHistory.slice(-HURST_PERIOD);
+      const p2 = priceHistory.slice(-HURST_PERIOD * 2, -HURST_PERIOD);
+      
+      const diffs = [];
+      for(let i=1; i<p1.length; i++) diffs.push(p1[i] - p1[i-1]);
+      const vs = diffs.reduce((a, b) => a + b**2, 0) / diffs.length;
+      
+      const v1 = p1.reduce((a,b)=>a+b, 0)/p1.length;
+      const v2 = p2.reduce((a,b)=>a+b, 0)/p2.length;
+      const vl = (v1 - v2) ** 2;
+      
+      if (vs > 0 && vl > 0) {
+        hurst = Math.log(vl / vs + 1e-12) / (2 * Math.log(HURST_PERIOD));
+        hurst = Math.max(0.0, Math.min(1.0, hurst));
+      }
+    }
+    
+    document.getElementById('hud-hurst').textContent = hurst.toFixed(4);
+    
+    // Colors
+    if (hurst < 0.48) {
+      document.getElementById('hud-hurst').className = 'hud-val mono neutral';
+    } else if (hurst >= 0.52) {
+      document.getElementById('hud-hurst').className = 'hud-val mono call';
+    } else {
+      document.getElementById('hud-hurst').className = 'hud-val mono neutral';
+    }
+  }
+
+  // --- LALA SOLVER CONSENSUS & POSITION TICK RESOLUTION ---
+  function evaluateSignals(currPrice) {
+    if (priceHistory.length < Z_PERIOD * 2) return;
+    
+    const hurst = parseFloat(document.getElementById('hud-hurst').textContent);
+    const zScore = parseFloat(document.getElementById('hud-zscore').textContent);
+    
+    // Resolve active trade first
+    if (activeTrade) {
+      const remainingTicks = activeTrade.expiryIndex - priceHistory.length;
+      if (remainingTicks <= 0) {
+        resolveTrade(currPrice);
+      }
+      return;
+    }
+    
+    // Evaluate Setup Alignment
+    let signal = null;
+    
+    if (hurst < 0.48) {
+      // 1. Mean-Reversion Mode (Flat Consolidation)
+      if (zScore < -2.0) signal = "CALL";
+      else if (zScore > 2.0) signal = "PUT";
+    } else if (hurst >= 0.52) {
+      // 2. Trend-Following Mode (Fractal Breakout)
+      if (zScore > 1.5) signal = "CALL";
+      else if (zScore < -1.5) signal = "PUT";
+    }
+    
+    if (signal) {
+      const stake = runningBal * stakePct;
+      tradeIndex++;
+      
+      activeTrade = {
+        index: tradeIndex,
+        time: new Date().toLocaleTimeString(),
+        type: signal,
+        wager: stake,
+        entryPrice: currPrice,
+        expiryIndex: priceHistory.length + 15, // 15-tick expiry (~15 seconds as high-freq paper proxy)
+        hurst: hurst,
+        zscore: zScore
+      };
+      
+      logLiveTrade();
+    }
+  }
+
+  function logLiveTrade() {
+    const tbody = document.getElementById('ledger-body');
+    const existingHTML = tbody.innerHTML;
+    
+    // Check if placeholder is there and clean it
+    if (tradeIndex === 1) tbody.innerHTML = '';
+    
+    const rowHTML = `
+      <tr id="trade-row-${activeTrade.index}">
+        <td class="mono">Trade #${activeTrade.index} (${activeTrade.time})</td>
+        <td><span class="badge ${activeTrade.type.toLowerCase()}">${activeTrade.type}</span></td>
+        <td class="mono">$${activeTrade.wager.toFixed(2)}</td>
+        <td class="mono">$${activeTrade.entryPrice.toFixed(5)}</td>
+        <td class="mono" id="exit-price-${activeTrade.index}">--</td>
+        <td class="mono" style="font-size:0.75rem;color:var(--text-muted)">H: ${activeTrade.hurst.toFixed(2)} \| Z: ${activeTrade.zscore.toFixed(2)}</td>
+        <td><span class="badge badge-active" style="background:rgba(0, 245, 212, 0.1);color:var(--neon-blue)" id="outcome-badge-${activeTrade.index}">LIVE</span></td>
+        <td class="mono" id="comp-bal-${activeTrade.index}">$${runningBal.toFixed(2)}</td>
+      </tr>
+    `;
+    
+    tbody.innerHTML = rowHTML + tbody.innerHTML;
+  }
+
+  function resolveTrade(exitPrice) {
+    const t = activeTrade;
+    activeTrade = null; // Free positioning
+    
+    let outcome = "TIE";
+    let pnl = 0.0;
+    
+    if (exitPrice === t.entryPrice) {
+      ties++;
+      outcome = "TIE (REFUND)";
+      pnl = 0.0;
+    } else {
+      const win = (t.type === "CALL" && exitPrice > t.entryPrice) || (t.type === "PUT" && exitPrice < t.entryPrice);
+      if (win) {
+        wins++;
+        outcome = "WIN";
+        pnl = t.wager * payoutRate;
+      } else {
+        losses++;
+        outcome = "LOSS";
+        pnl = -t.wager;
+      }
+    }
+    
+    runningBal += pnl;
+    equityHistory.push(runningBal);
+    if (equityHistory.length > 200) equityHistory.shift();
+    
+    // Update Ledger Row
+    document.getElementById(`exit-price-${t.index}`).textContent = '$' + exitPrice.toFixed(5);
+    
+    const outcomeBadge = document.getElementById(`outcome-badge-${t.index}`);
+    outcomeBadge.textContent = outcome;
+    if (outcome === "WIN") {
+      outcomeBadge.className = "badge call";
+      document.getElementById(`trade-row-${t.index}`).style.backgroundColor = "rgba(0, 230, 118, 0.02)";
+    } else if (outcome === "LOSS") {
+      outcomeBadge.className = "badge put";
+      document.getElementById(`trade-row-${t.index}`).style.backgroundColor = "rgba(255, 61, 107, 0.02)";
+    } else {
+      outcomeBadge.className = "badge tie";
+    }
+    
+    document.getElementById(`comp-bal-${t.index}`).textContent = '$' + runningBal.toFixed(2);
+    
+    // Update Global HUD
+    updateHUDStats();
+    checkTargetReach();
+    drawChart();
+  }
+
+  function updateHUDStats() {
+    document.getElementById('stat-running-bal').textContent = '$' + runningBal.toFixed(2);
+    
+    const roi = ((runningBal / initialCapital) - 1) * 100;
+    const roiEl = document.getElementById('stat-roi');
+    roiEl.textContent = (roi >= 0 ? '+' : '') + roi.toFixed(2) + '%';
+    
+    const roiCard = document.getElementById('roi-card');
+    if (roi >= 0) {
+      roiCard.className = 'stat-card up';
+      roiEl.className = 'stat-val mono pnl-green';
+    } else {
+      roiCard.className = 'stat-card down';
+      roiEl.className = 'stat-val mono pnl-red';
+    }
+    
+    const totalDecided = wins + losses;
+    const accuracy = totalDecided > 0 ? (wins / totalDecided * 100) : 0.0;
+    document.getElementById('stat-accuracy').textContent = accuracy.toFixed(1) + '%';
+    
+    const accCard = document.getElementById('accuracy-card');
+    if (accuracy >= 60.0) accCard.className = 'stat-card up';
+    else if (accuracy > 0) accCard.className = 'stat-card down';
+    else accCard.className = 'stat-card';
+    
+    const totalTrades = wins + losses + ties;
+    document.getElementById('stat-trade-count').textContent = `Total Trades: ${totalTrades} (${wins}W / ${losses}L / ${ties}T)`;
+  }
+
+  function checkTargetReach() {
+    const withdrawBtn = document.getElementById('withdraw-btn');
+    if (runningBal >= withdrawTarget) {
+      withdrawBtn.disabled = false;
+      withdrawBtn.className = 'btn btn-vault btn-pulsing';
+      
+      // Auto-Trigger vault transfers if configured
+      triggerVaultTransfer();
+    } else {
+      withdrawBtn.disabled = true;
+      withdrawBtn.className = 'btn btn-vault';
+    }
+  }
+
+  function triggerVaultTransfer() {
+    const profit = runningBal - 1000.0;
+    vaultBal += profit;
+    runningBal = 1000.0; // reset
+    
+    equityHistory = [1000.0];
+    
+    document.getElementById('stat-vault').textContent = '$' + vaultBal.toFixed(2);
+    document.getElementById('stat-running-bal').textContent = '$1,000.00';
+    
+    // Trigger neon notification banner
+    const banner = document.getElementById('vault-flash');
+    banner.textContent = `[🏆 PRINCIPAL SECURED] $${profit.toFixed(2)} profit safely locked in Vault! Resetting wagers to $1,000 baseline.`;
+    banner.classList.add('show');
+    
+    setTimeout(() => {
+      banner.classList.remove('show');
+    }, 6000);
+    
+    updateHUDStats();
+    checkTargetReach();
+    drawChart();
+  }
+
+  function manualWithdraw() {
+    if (runningBal >= withdrawTarget) {
+      triggerVaultTransfer();
+    }
+  }
+</script>
+</body>
+</html>

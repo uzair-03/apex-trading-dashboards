@@ -1,0 +1,631 @@
+he<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>APEX BINARY COMMAND CENTER</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#04040a;--accent:#00f5d4;--up:#00e676;--down:#ff3d6b;--gold:#ffd600;--glass:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.08)}
+body{background:var(--bg);color:#fff;font-family:'Outfit',sans-serif;min-height:100vh;padding:20px;background-image:radial-gradient(ellipse at 15% 15%,rgba(0,245,212,0.07),transparent 50%),radial-gradient(ellipse at 85% 85%,rgba(255,61,107,0.07),transparent 50%)}
+.panel{background:var(--glass);border:1px solid var(--border);border-radius:22px;padding:22px;margin-bottom:18px}
+.btn{border:none;padding:12px 26px;border-radius:12px;font-family:'Outfit',sans-serif;font-weight:900;font-size:1rem;cursor:pointer;transition:.3s;letter-spacing:1px}
+.btn-go{background:var(--accent);color:#000}.btn-go:hover{box-shadow:0 0 30px var(--accent)}
+.btn-cal{background:var(--gold);color:#000;margin-right:10px}.btn-cal:hover{box-shadow:0 0 30px var(--gold)}
+.btn-stop{background:var(--down);color:#fff}
+select,input{background:rgba(255,255,255,0.06);border:1px solid var(--border);color:#fff;padding:10px 14px;border-radius:10px;font-family:'Outfit',sans-serif;font-size:.9rem}
+select option{background:#111}
+/* TOP BAR */
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+h1{font-size:1.8rem;font-weight:900}
+h1 span{color:var(--accent)}
+.badge-live{display:flex;align-items:center;gap:6px;font-size:.75rem}
+.dot{width:7px;height:7px;border-radius:50%;background:#555;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+/* TF SELECTOR */
+.tf-section{margin-bottom:18px}
+.tf-label{font-size:.7rem;color:#555;text-transform:uppercase;letter-spacing:2px;margin-bottom:10px}
+.tf-pills{display:flex;flex-wrap:wrap;gap:8px}
+.tf-pill{border:1px solid var(--border);background:rgba(255,255,255,0.04);color:#777;padding:8px 16px;border-radius:30px;font-family:'Outfit',sans-serif;font-size:.8rem;font-weight:700;cursor:pointer;transition:.2s}
+.tf-pill:hover{border-color:#555;color:#aaa}
+.tf-pill.active{border-color:var(--accent);background:rgba(0,245,212,0.1);color:var(--accent);box-shadow:0 0 15px rgba(0,245,212,0.15)}
+/* ASSET CARDS */
+.asset-row{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:18px}
+@media(max-width:900px){.asset-row{grid-template-columns:repeat(3,1fr)}}
+.asset-card{border:1px solid var(--border);border-radius:16px;padding:14px;text-align:center;transition:.3s;background:var(--glass);cursor:pointer;position:relative}
+.asset-card.off{opacity:0.2;filter:grayscale(1)}
+.asset-card.off::after{content:'OFF';position:absolute;top:5px;right:8px;font-size:0.55rem;color:#555;font-weight:900}
+.asset-card.fire-call{border-color:var(--up);box-shadow:0 0 30px rgba(0,230,118,0.2);background:rgba(0,230,118,0.07)}
+.asset-card.fire-put{border-color:var(--down);box-shadow:0 0 30px rgba(255,61,107,0.2);background:rgba(255,61,107,0.07)}
+.asset-card.calibrating{border-color:var(--gold);animation:scan .8s infinite alternate}
+.asset-card.scanning{border-color:#333;animation:scan .8s infinite alternate}
+@keyframes scan{from{border-color:#222}to{border-color:#444}}
+.asset-name{font-size:.6rem;color:#555;letter-spacing:2px;text-transform:uppercase}
+.asset-price{font-size:1rem;font-weight:700;margin:4px 0;transition:color .2s}
+.asset-acc-big{font-size:1.6rem;font-weight:900;margin:4px 0;min-height:32px}
+.asset-tf-label{font-size:.6rem;color:#555;margin-top:2px}
+.asset-sig{font-size:.75rem;font-weight:700;min-height:20px;margin-top:4px}
+.asset-card select{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);font-size:0.6rem;padding:2px 4px;margin-top:6px;width:100%;border-radius:4px}
+.asset-card.off select{display:none}
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:18px}
+@media(max-width:900px){.stats-row{grid-template-columns:repeat(3,1fr)}}
+.stat{border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--glass)}
+.stat-v{font-size:1.5rem;font-weight:800}
+.stat-k{font-size:.62rem;color:#555;text-transform:uppercase;letter-spacing:1px;margin-top:3px}
+.green{color:var(--up)}.red{color:var(--down)}.gold{color:var(--gold)}
+.prog-wrap{background:rgba(255,255,255,0.05);border-radius:4px;height:5px;margin-top:6px;overflow:hidden}
+.prog{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--up));transition:width .5s}
+/* LEDGER */
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th{color:#444;font-size:.62rem;text-transform:uppercase;letter-spacing:1px;padding:7px 10px;text-align:left;border-bottom:1px solid var(--border)}
+td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.03)}
+.bdg{padding:2px 8px;border-radius:5px;font-size:.7rem;font-weight:700}
+.bc{background:rgba(0,230,118,0.12);color:var(--up)}
+.bp{background:rgba(255,61,107,0.12);color:var(--down)}
+.bw{background:rgba(0,230,118,0.15);color:var(--up)}
+.bl{background:rgba(255,61,107,0.15);color:var(--down)}
+.bpd{background:rgba(255,214,0,0.1);color:var(--gold)}
+.empty{text-align:center;color:#333;padding:24px;font-size:.85rem}
+/* INSTINCT MODE */
+.instinct-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:14px}
+@media(max-width:900px){.instinct-grid{grid-template-columns:repeat(3,1fr)}}
+.ic{border:1px solid var(--border);border-radius:14px;padding:12px;background:var(--glass);text-align:center}
+.ic-name{font-size:.6rem;color:#555;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
+.ic-bias{font-size:.75rem;font-weight:700;margin-bottom:8px}
+.ic-btns{display:flex;gap:5px;justify-content:center}
+.ic-btn{border:none;padding:5px 10px;border-radius:7px;font-family:'Outfit',sans-serif;font-size:.7rem;font-weight:800;cursor:pointer;transition:.2s}
+.ic-call{background:rgba(0,230,118,0.15);color:var(--up);border:1px solid rgba(0,230,118,0.3)}
+.ic-call:hover{background:rgba(0,230,118,0.3)}
+.ic-put{background:rgba(255,61,107,0.15);color:var(--down);border:1px solid rgba(255,61,107,0.3)}
+.ic-put:hover{background:rgba(255,61,107,0.3)}
+.ic-auto{font-size:.6rem;margin-top:6px;padding:3px 8px;border-radius:5px;border:1px solid #333;background:transparent;color:#555;cursor:pointer;font-family:'Outfit',sans-serif;font-weight:700;transition:.2s;width:100%}
+.ic-auto.on{background:rgba(255,214,0,0.1);border-color:var(--gold);color:var(--gold)}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top">
+  <div>
+    <h1>APEX <span>BINARY</span> CENTER</h1>
+    <div class="badge-live" id="status-badge"><div class="dot" id="status-dot"></div><span id="status-text">SELECT A TIMEFRAME TO BEGIN</span></div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <input type="number" id="bal-input" value="1000" style="width:110px" placeholder="Balance $">
+    <select id="risk-sel"><option value="5">5% Risk</option><option value="10" selected>10% Risk</option><option value="25">25% Risk</option><option value="50">50% Risk</option></select>
+    <button class="btn btn-cal" onclick="deepCalibrate()">⚡ DEEP CALIBRATE (3D)</button>
+    <button class="btn btn-go" id="trade-btn" onclick="toggleTrading()">&#9654; START TRADING</button>
+  </div>
+</div>
+
+<!-- INSTINCT MODE PANEL -->
+<div class="panel" id="instinct-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+    <div>
+      <h3 style="font-size:.9rem;font-weight:900;margin-bottom:4px">&#9889; INSTINCT MODE</h3>
+      <div style="font-size:.7rem;color:#555">Fire trades instantly without waiting for momentum signals. Auto-Instinct fires at every TF interval.</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span style="font-size:.7rem;color:#555">GLOBAL AUTO:</span>
+      <button class="ic-auto" id="global-auto-btn" onclick="toggleGlobalAuto()">AUTO OFF</button>
+    </div>
+  </div>
+  <div class="instinct-grid" id="instinct-grid"></div>
+</div>
+
+<!-- TIMEFRAME PICKER -->
+<div class="panel">
+  <div class="tf-label">&#9889; Select Trade Duration &mdash; Accuracy updates instantly per coin</div>
+  <div class="tf-pills" id="tf-pills"></div>
+</div>
+
+<!-- ASSET ROW -->
+<div class="asset-row" id="asset-row"></div>
+
+<!-- STATS ROW -->
+<div class="stats-row">
+  <div class="stat"><div class="stat-v green" id="s-bal">$1,000</div><div class="stat-k">Balance</div></div>
+  <div class="stat"><div class="stat-v" id="s-roi">+0.0%</div><div class="stat-k">ROI</div><div class="prog-wrap"><div class="prog" id="roi-bar" style="width:50%"></div></div></div>
+  <div class="stat"><div class="stat-v" id="s-acc">--%</div><div class="stat-k">Win Rate</div><div class="prog-wrap"><div class="prog" id="acc-bar" style="width:0%"></div></div></div>
+  <div class="stat"><div class="stat-v green" id="s-wins">0</div><div class="stat-k">Wins</div></div>
+  <div class="stat"><div class="stat-v red" id="s-losses">0</div><div class="stat-k">Losses</div></div>
+  <div class="stat"><div class="stat-v gold" id="s-sigs">0</div><div class="stat-k">Signals</div></div>
+</div>
+
+<!-- LEDGER -->
+<div class="panel">
+  <h3 style="font-size:.85rem;text-transform:uppercase;letter-spacing:1px;color:#555;margin-bottom:14px">&#128203; Trade Ledger</h3>
+  <table><thead><tr><th>Time</th><th>Coin</th><th>Signal</th><th>Entry</th><th>Live / Exit</th><th>TF</th><th>Momentum</th><th>Result</th><th>P&L</th></tr></thead>
+  <tbody id="ledger"></tbody></table>
+  <div class="empty" id="empty-msg">Select a timeframe above, then press START TRADING.</div>
+</div>
+
+<script>
+const ALL_SYMS = ['BTC','DOGE','ETC','ETH','SOL','XRP'];
+const PAYOUT   = 0.75;
+const BREAK_EVEN = 57.14;
+
+// Timeframe config: label, expiry in ms, data interval, bars to check for exit
+const TF_LIST = [
+  {key:'15s', label:'15 sec', ms:15000,   iv:'1m',  bars:1, sub:true},
+  {key:'30s', label:'30 sec', ms:30000,   iv:'1m',  bars:1, sub:true},
+  {key:'1m',  label:'1 min',  ms:60000,   iv:'1m',  bars:1},
+  {key:'2m',  label:'2 min',  ms:120000,  iv:'1m',  bars:2},
+  {key:'3m',  label:'3 min',  ms:180000,  iv:'1m',  bars:3},
+  {key:'4m',  label:'4 min',  ms:240000,  iv:'1m',  bars:4},
+  {key:'5m',  label:'5 min',  ms:300000,  iv:'5m',  bars:1},
+  {key:'10m', label:'10 min', ms:600000,  iv:'5m',  bars:2},
+  {key:'15m', label:'15 min', ms:900000,  iv:'15m', bars:1},
+  {key:'1h',  label:'1 hour', ms:3600000, iv:'1h',  bars:1},
+  {key:'2h',  label:'2 hour', ms:7200000, iv:'2h',  bars:1},
+  {key:'4h',  label:'4 hour', ms:14400000,iv:'4h',  bars:1},
+  {key:'8h',  label:'8 hour', ms:28800000,iv:'8h',  bars:1},
+  {key:'AUTO',label:'AUTO (Best 3D)', ms:0,   iv:'1m',  bars:1},
+];
+
+let selectedTf  = null;
+let calibrated  = {};  // sym -> {acc, tf}
+let activeSyms  = [...ALL_SYMS];
+let trading     = false;
+let globalAutoOn = false;
+let autoIntervals = {};
+let v6Interval    = null;
+let balance, startBal, wins=0, losses=0, trades=[], sockets={}, sigCount=0;
+
+// Blind instinct bias from 3D audit
+const INSTINCT_BIAS = {
+  BTC:  {side:'PUT',  acc:79.3},
+  DOGE: {side:'CALL', acc:79.1},
+  ETC:  {side:'CALL', acc:55.0},
+  ETH:  {side:'CALL', acc:87.8},
+  SOL:  {side:'PUT',  acc:78.5},
+  XRP:  {side:'CALL', acc:76.3},
+};
+
+const state = {};
+ALL_SYMS.forEach(s => state[s] = {price:0, lastSig:0, history:[]});
+
+// ── Build TF pills ────────────────────────────────────────────
+const pillBar = document.getElementById('tf-pills');
+TF_LIST.forEach(tf => {
+  const btn = document.createElement('button');
+  btn.className = 'tf-pill';
+  btn.id = 'pill-'+tf.key;
+  btn.textContent = tf.label;
+  btn.onclick = () => selectTf(tf.key);
+  pillBar.appendChild(btn);
+});
+
+// ── Build instinct grid ───────────────────────────────────────
+const instinctGrid = document.getElementById('instinct-grid');
+ALL_SYMS.forEach(s => {
+  const bias = INSTINCT_BIAS[s];
+  const bCol = bias.side==='CALL' ? 'var(--up)' : 'var(--down)';
+  instinctGrid.innerHTML += `
+    <div class="ic" id="ic-${s}">
+      <div class="ic-name">${s}/USDT</div>
+      <div class="ic-bias" style="color:${bCol}">${bias.side} ${bias.acc}%</div>
+      <div class="ic-btns">
+        <button class="ic-btn ic-call" onclick="manualStrike('${s}','CALL')">&#9650; CALL</button>
+        <button class="ic-btn ic-put" onclick="manualStrike('${s}','PUT')">&#9660; PUT</button>
+      </div>
+      <button class="ic-auto" id="ia-${s}" onclick="toggleAutoInstinct('${s}')">AUTO OFF</button>
+    </div>`;
+});
+
+// ── Build asset cards ─────────────────────────────────────────
+const assetRow = document.getElementById('asset-row');
+ALL_SYMS.forEach(s => {
+  assetRow.innerHTML += `
+    <div class="asset-card" id="card-${s}" onclick="toggleCoin(event, '${s}')">
+      <div class="asset-name">${s}/USDT</div>
+      <div class="asset-price" id="p-${s}">--</div>
+      <div class="asset-acc-big" id="acc-${s}" style="color:#333">--%</div>
+      <div class="asset-tf-label" id="tfl-${s}">select timeframe</div>
+      <select id="sel-${s}" onclick="event.stopPropagation()" onchange="onCoinTfChange('${s}')">
+        <option value="GLOBAL">SYNC (Global)</option>
+        ${TF_LIST.filter(t=>t.key!=='AUTO').map(t=>`<option value="${t.key}">${t.label}</option>`).join('')}
+      </select>
+      <div class="asset-sig" id="sig-${s}"></div>
+    </div>`;
+});
+
+// ── Coin toggle ───────────────────────────────────────────────
+function toggleCoin(event, sym) {
+  if(event.target.tagName === 'SELECT') return;
+  if(activeSyms.includes(sym)){
+    activeSyms = activeSyms.filter(s=>s!==sym);
+    document.getElementById('card-'+sym).classList.add('off');
+  } else {
+    activeSyms.push(sym);
+    document.getElementById('card-'+sym).classList.remove('off');
+  }
+}
+
+// ── TF selection → auto-calibrate ────────────────────────────
+async function selectTf(key) {
+  selectedTf = key;
+  document.querySelectorAll('.tf-pill').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pill-'+key).classList.add('active');
+  document.getElementById('status-text').textContent = `Testing ${key} accuracy for all coins...`;
+
+  // Mark cards as scanning
+  ALL_SYMS.forEach(s => {
+    document.getElementById('card-'+s).className = 'asset-card scanning';
+    document.getElementById('acc-'+s).textContent = '...';
+    document.getElementById('acc-'+s).style.color = '#333';
+    document.getElementById('tfl-'+s).textContent = 'calculating';
+  });
+
+  const tf = TF_LIST.find(t=>t.key===key);
+  const results = await Promise.all(ALL_SYMS.map(s=>testCoinTf(s, tf)));
+
+  ALL_SYMS.forEach((s,i)=>{
+    const {acc} = results[i];
+    calibrated[s] = results[i];
+    const col = acc>=70?'var(--up)':acc>=BREAK_EVEN?'var(--accent)':'var(--down)';
+    const card = document.getElementById('card-'+s);
+    card.className = 'asset-card';
+    document.getElementById('acc-'+s).textContent = acc.toFixed(1)+'%';
+    document.getElementById('acc-'+s).style.color = col;
+    document.getElementById('tfl-'+s).textContent = `${key} accuracy`;
+  });
+
+  document.getElementById('status-text').textContent =
+    `${key} calibrated. Best: ${ALL_SYMS.reduce((a,b)=>calibrated[a].acc>calibrated[b].acc?a:b)}/USDT`;
+}
+
+// ── Deep Calibration (3D History) ──────────────────────────
+async function deepCalibrate() {
+  document.getElementById('status-text').textContent = "Deep Scanning 3-Day History for all coins...";
+  const dot = document.getElementById('status-dot');
+  dot.style.background = 'var(--gold)';
+
+  for(const sym of ALL_SYMS) {
+    const card = document.getElementById('card-'+sym);
+    card.classList.add('calibrating');
+    document.getElementById('acc-'+sym).textContent = '...';
+    document.getElementById('tfl-'+sym).textContent = 'analyzing 3D history';
+    
+    // Fetch 1000 1m candles for short TFs, and 1000 1h candles for long TFs
+    const [r1m, r1h] = await Promise.all([
+      fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}USDT&interval=1m&limit=1000`).then(r=>r.json()),
+      fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}USDT&interval=1h&limit=1000`).then(r=>r.json())
+    ]);
+
+    let bestAcc = 0, bestKey = '1m';
+    
+    for(const tf of TF_LIST) {
+      if(tf.key === 'AUTO') continue;
+      const data = tf.ms >= 3600000 ? r1h : r1m;
+      const closes = data.map(k=>parseFloat(k[4]));
+      const highs  = data.map(k=>parseFloat(k[2]));
+      const lows   = data.map(k=>parseFloat(k[3]));
+      
+      let w=0, t=0;
+      for(let i=5; i<closes.length-tf.bars-1; i++) {
+        const mom = (closes[i]-closes[i-3])/closes[i-3];
+        if(Math.abs(mom)<0.0008) continue;
+        t++;
+        const won = (mom>0) ? 
+          (tf.sub ? highs[i+1]>closes[i] : closes[i+tf.bars]>closes[i]) :
+          (tf.sub ? lows[i+1]<closes[i] : closes[i+tf.bars]<closes[i]);
+        if(won) w++;
+      }
+      const acc = t>3 ? (w/t*100) : 50;
+      if(acc > bestAcc) { bestAcc = acc; bestKey = tf.key; }
+    }
+
+    calibrated[sym] = { acc: bestAcc, tf: bestKey, ms: TF_LIST.find(t=>t.key===bestKey).ms };
+    card.classList.remove('calibrating');
+    const col = bestAcc>=70?'var(--up)':bestAcc>=BREAK_EVEN?'var(--accent)':'var(--down)';
+    document.getElementById('acc-'+sym).textContent = bestAcc.toFixed(1)+'%';
+    document.getElementById('acc-'+sym).style.color = col;
+    document.getElementById('tfl-'+sym).textContent = `Best 3D: ${bestKey}`;
+    await new Promise(r=>setTimeout(r, 100));
+  }
+
+  document.getElementById('status-text').textContent = "Deep Calibration Complete. Choose 'AUTO' or a timeframe pill.";
+  dot.style.background = '#555';
+}
+
+// ── Accuracy test for one coin + TF ──────────────────────────
+async function testCoinTf(sym, tf) {
+  try {
+    const res  = await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}USDT&interval=${tf.iv}&limit=400`);
+    const data = await res.json();
+    const closes = data.map(k=>parseFloat(k[4]));
+    const highs  = data.map(k=>parseFloat(k[2]));
+    const lows   = data.map(k=>parseFloat(k[3]));
+    let w=0, t=0;
+    for(let i=5; i<closes.length-tf.bars-1; i++){
+      const mom = (closes[i]-closes[i-3])/closes[i-3];
+      if(Math.abs(mom)<0.0008) continue;
+      t++;
+      const pred = mom>0?'CALL':'PUT';
+      let won;
+      if(tf.sub){
+        // 15s/30s: use wick of next candle (price touch)
+        won = pred==='CALL' ? highs[i+1]>closes[i] : lows[i+1]<closes[i];
+      } else {
+        won = pred==='CALL' ? closes[i+tf.bars]>closes[i] : closes[i+tf.bars]<closes[i];
+      }
+      if(won) w++;
+    }
+    return { acc: t>5?(w/t*100):50, tf:tf.key, ms:tf.ms };
+  } catch(e){ return {acc:50, tf:tf.key, ms:tf.ms}; }
+}
+
+// ── Trading ───────────────────────────────────────────────────
+function toggleTrading(){
+  if(!selectedTf){alert('Select a timeframe first!');return}
+  if(!activeSyms.length){alert('Select at least one coin!');return}
+  trading=!trading;
+  const btn=document.getElementById('trade-btn');
+  const dot=document.getElementById('status-dot');
+  if(trading){
+    startBal=parseFloat(document.getElementById('bal-input').value)||1000;
+    balance=startBal; wins=0; losses=0; trades=[];
+    ALL_SYMS.forEach(s => state[s].lastSig = 0); // Reset cooldowns on start
+    document.getElementById('ledger').innerHTML='';
+    document.getElementById('empty-msg').style.display='none';
+    btn.textContent='⏹ STOP TRADING'; btn.className='btn btn-stop';
+    dot.style.background='var(--up)';
+    document.getElementById('status-text').textContent=`LIVE — V6 Oracle & Micro-Momentum Active`;
+    connectAll();
+    v6Interval = setInterval(v6OracleScan, 60000); // Scan V6 every minute
+    v6OracleScan(); // Initial scan
+  } else {
+    btn.textContent='▶ START TRADING'; btn.className='btn btn-go';
+    dot.style.background='#555';
+    document.getElementById('status-text').textContent='STOPPED';
+    disconnectAll();
+    if(v6Interval) clearInterval(v6Interval);
+  }
+}
+
+function connectAll(){
+  ALL_SYMS.forEach(sym=>{
+    const ws=new WebSocket(`wss://stream.binance.com:9443/ws/${sym.toLowerCase()}usdt@trade`);
+    ws.onmessage=e=>onTick(sym,parseFloat(JSON.parse(e.data).p));
+    sockets[sym]=ws;
+  });
+}
+function disconnectAll(){Object.values(sockets).forEach(ws=>ws.close());sockets={};}
+
+function onTick(sym,price){
+  const s=state[sym];
+  const prev=s.price; s.price=price;
+
+  const el=document.getElementById('p-'+sym);
+  if(el){
+    el.textContent=fmtP(price);
+    el.style.color=price>=prev?'var(--up)':'var(--down)';
+  }
+
+  if(!s.history) s.history=[];
+  s.history.push(price);
+  if(s.history.length>200) s.history.shift();
+  // Fixed: reduced from 60 ticks to 20, threshold from 0.0008 to 0.0003
+  if(s.history.length>=20 && trading && activeSyms.includes(sym)){
+    const mom=(price-s.history[s.history.length-21])/s.history[s.history.length-21];
+    detectSignal(sym,price,mom);
+  }
+}
+
+async function onCoinTfChange(sym) {
+  const val = document.getElementById('sel-'+sym).value;
+  const card = document.getElementById('card-'+sym);
+  const tfKey = val === 'GLOBAL' ? (selectedTf || '1m') : val;
+  const tf = TF_LIST.find(t=>t.key === tfKey);
+  
+  card.classList.add('scanning');
+  document.getElementById('acc-'+sym).textContent = '...';
+  const res = await testCoinTf(sym, tf);
+  calibrated[sym] = res;
+  
+  const col = res.acc>=70?'var(--up)':res.acc>=BREAK_EVEN?'var(--accent)':'var(--down)';
+  card.classList.remove('scanning');
+  document.getElementById('acc-'+sym).textContent = res.acc.toFixed(1)+'%';
+  document.getElementById('acc-'+sym).style.color = col;
+  document.getElementById('tfl-'+sym).textContent = `${tfKey} accuracy`;
+}
+
+function detectSignal(sym,price,mom){
+  const s=state[sym];
+  if(Math.abs(mom)<0.0003) return; // micro-momentum threshold
+  
+  const localTf = document.getElementById('sel-'+sym).value;
+  const tfKey = localTf === 'GLOBAL' ? selectedTf : localTf;
+  if(!tfKey) return;
+  
+  const tf = TF_LIST.find(t=>t.key===tfKey) || TF_LIST.find(t=>t.key===(calibrated[sym]?.tf||'1m'));
+  if(!tf) return;
+  
+  const cooldown = Math.min(tf.ms, 60000); 
+  if(Date.now()-s.lastSig < cooldown) return;
+  s.lastSig=Date.now();
+
+  const side=mom>0?'CALL':'PUT';
+  const risk=parseFloat(document.getElementById('risk-sel').value)/100;
+  const stake=balance*risk;
+  const expiry=Date.now()+tf.ms;
+
+  const card=document.getElementById('card-'+sym);
+  const sigEl=document.getElementById('sig-'+sym);
+  if(card) card.className='asset-card '+(side==='CALL'?'fire-call':'fire-put');
+  if(sigEl) sigEl.innerHTML=`<span style="color:${side==='CALL'?'var(--up)':'var(--down)'};font-weight:800">M-MOM ${side}</span>`;
+
+  const trade={id:Date.now(),time:new Date(),sym,side,entry:price,expiry,stake,tf:tf.key,mom:'MICRO '+ (mom*100).toFixed(2)+'%',resolved:false,pnl:null};
+  trades.unshift(trade);
+  sigCount++; document.getElementById('s-sigs').textContent=sigCount;
+  renderLedger();
+  setTimeout(()=>{const c=document.getElementById('card-'+sym);if(c)c.className='asset-card';if(sigEl)sigEl.innerHTML='';},3000);
+}
+
+// ── V6 Oracle Real-Time Scanner ──────────────────────────────
+async function v6OracleScan() {
+  if(!trading) return;
+  for(const sym of activeSyms) {
+    const localTf = document.getElementById('sel-'+sym)?.value;
+    const tfKey = (!localTf || localTf === 'GLOBAL') ? (selectedTf||'30m') : localTf;
+    const tf = TF_LIST.find(t=>t.key===tfKey) || TF_LIST[1];
+    
+    // Only run V6 on timeframes 5m or higher to avoid noise
+    if(tf.ms < 300000) continue;
+
+    try {
+      const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}USDT&interval=${tf.iv}&limit=30`);
+      const data = await res.json();
+      const closes = data.map(k=>parseFloat(k[4]));
+      
+      const returns = [];
+      for(let i=1; i<closes.length; i++) returns.push((closes[i]-closes[i-1])/closes[i-1]);
+      
+      const recent_r = returns.slice(-24); // Lookback 24
+      const mean = recent_r.reduce((a,b)=>a+b,0)/recent_r.length;
+      const std = Math.sqrt(recent_r.reduce((a,b)=>a+Math.pow(b-mean,2),0)/recent_r.length) + 1e-8;
+      const z = (returns[returns.length-1] - mean) / std;
+      
+      const mom5 = (closes[closes.length-1]-closes[closes.length-6])/closes[closes.length-6];
+      const dev = Math.abs(mom5) * 100;
+      
+      // V6 Trigger Conditions
+      if (dev > 1.0 && Math.abs(z) > 1.5 && Math.abs(z) < 3.5) {
+        const side = z > 0 ? 'PUT' : 'CALL'; // Mean reversion
+        
+        // Cooldown check for V6
+        if(Date.now() - state[sym].lastSig < 300000) continue; // 5 min cooldown for V6
+        state[sym].lastSig = Date.now();
+        
+        const price = state[sym].price || closes[closes.length-1];
+        const risk = parseFloat(document.getElementById('risk-sel').value)/100;
+        const stake = balance * risk;
+        const expiry = Date.now() + tf.ms;
+        
+        const trade={id:Date.now(),time:new Date(),sym,side,entry:price,expiry,stake,tf:tf.key,mom:`V6 Z:${z.toFixed(1)} D:${dev.toFixed(1)}`,resolved:false,pnl:null};
+        trades.unshift(trade);
+        sigCount++; document.getElementById('s-sigs').textContent=sigCount;
+        
+        const card=document.getElementById('card-'+sym);
+        const sigEl=document.getElementById('sig-'+sym);
+        if(card) card.className='asset-card '+(side==='CALL'?'fire-call':'fire-put');
+        if(sigEl) sigEl.innerHTML=`<span style="color:${side==='CALL'?'var(--up)':'var(--down)'};font-weight:900;text-shadow:0 0 10px currentColor">V6 ${side}!!</span>`;
+        
+        renderLedger();
+        setTimeout(()=>{const c=document.getElementById('card-'+sym);if(c)c.className='asset-card';if(sigEl)sigEl.innerHTML='';},8000);
+      }
+    } catch(e) { console.error('V6 scan err', e); }
+  }
+}
+
+// ── Ledger Resolution ─────────────────────────────────────────
+function checkResults(){
+  trades.forEach(t=>{
+    if(!t.resolved && Date.now()>=t.expiry){
+      const cur=state[t.sym].price||t.entry;
+      t.resolved=true; t.exit=cur;
+      const won=(t.side==='CALL'&&cur>t.entry)||(t.side==='PUT'&&cur<t.entry);
+      t.result=won?'WIN':'LOSS';
+      t.pnl=won?t.stake*PAYOUT:-t.stake;
+      if(won){wins++;balance+=t.pnl;}else{losses++;balance+=t.pnl;}
+      if(balance<0)balance=0;
+      updateStats(); renderLedger();
+    }
+  });
+}
+
+function updateStats(){
+  const total=wins+losses;
+  const acc=total>0?(wins/total*100):0;
+  const roi=startBal>0?((balance/startBal)-1)*100:0;
+  document.getElementById('s-bal').textContent='$'+balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('s-bal').className='stat-v '+(balance>=startBal?'green':'red');
+  document.getElementById('s-roi').textContent=(roi>=0?'+':'')+roi.toFixed(1)+'%';
+  document.getElementById('s-roi').className='stat-v '+(roi>=0?'green':'red');
+  document.getElementById('s-acc').textContent=total>0?acc.toFixed(1)+'%':'--%';
+  document.getElementById('s-wins').textContent=wins;
+  document.getElementById('s-losses').textContent=losses;
+  document.getElementById('acc-bar').style.width=Math.min(100,acc)+'%';
+  document.getElementById('roi-bar').style.width=Math.min(100,Math.max(0,50+roi/2))+'%';
+}
+
+function renderLedger(){
+  const now=Date.now();
+  document.getElementById('ledger').innerHTML=trades.slice(0,50).map(t=>{
+    const tl=Math.max(0,Math.floor((t.expiry-now)/1000));
+    const cur=state[t.sym].price||t.entry;
+    const winning=(t.side==='CALL'&&cur>t.entry)||(t.side==='PUT'&&cur<t.entry);
+    const lc=winning?'var(--up)':'var(--down)';
+    return `<tr>
+      <td>${t.time.toLocaleTimeString()}</td>
+      <td><b>${t.sym}</b></td>
+      <td><span class="bdg ${t.side==='CALL'?'bc':'bp'}">${t.side}</span></td>
+      <td>${fmtP(t.entry)}${!t.resolved?`<br><span style="font-size:.6rem;color:${lc}">NOW: ${fmtP(cur)}</span>`:''}</td>
+      <td>${t.exit?fmtP(t.exit):`<span style="color:var(--gold)">${tl}s left</span>`}</td>
+      <td>${t.tf}</td>
+      <td style="color:${t.mom.includes('V6')?'var(--gold)':t.mom.includes('INSTINCT')?'#aaa':t.mom.includes('-')?'var(--down)':'var(--up)'};font-weight:${t.mom.includes('V6')?'900':'normal'}">${t.mom}</td>
+      <td>${t.result?`<span class="bdg ${t.result==='WIN'?'bw':'bl'}">${t.result==='WIN'?'WIN':'LOSS'}</span>`:`<span class="bdg bpd">${tl}s</span>`}</td>
+      <td style="color:${t.pnl===null?'#444':t.pnl>=0?'var(--up)':'var(--down)'};font-weight:700">${t.pnl!==null?(t.pnl>=0?'+':'')+' $'+Math.abs(t.pnl).toFixed(2):'--'}</td>
+    </tr>`;
+  }).join('');
+}
+
+setInterval(()=>{checkResults();if(trading||trades.some(t=>!t.resolved))renderLedger();},1000);
+// 5-min auto re-calibrate while trading
+setInterval(()=>{if(trading&&selectedTf)selectTf(selectedTf);},300000);
+
+// ── Instinct Mode functions ───────────────────────────────────────
+function manualStrike(sym, side) {
+  const price = state[sym].price;
+  if(!price){ alert('Price not loaded yet — please wait a moment.'); return; }
+  const localSel = document.getElementById('sel-'+sym);
+  const tfKey = (!localSel || localSel.value==='GLOBAL') ? (selectedTf||'1m') : localSel.value;
+  const tf = TF_LIST.find(t=>t.key===tfKey) || TF_LIST[2];
+  const risk = parseFloat(document.getElementById('risk-sel').value)/100;
+  if(!balance) { startBal = parseFloat(document.getElementById('bal-input').value)||1000; balance = startBal; }
+  const stake = balance * risk;
+  const expiry = Date.now() + tf.ms;
+  const trade = {id:Date.now(),time:new Date(),sym,side,entry:price,expiry,stake,tf:tf.key,mom:'INSTINCT',resolved:false,pnl:null};
+  document.getElementById('empty-msg').style.display='none';
+  trades.unshift(trade);
+  sigCount++; document.getElementById('s-sigs').textContent=sigCount;
+  const card = document.getElementById('card-'+sym);
+  if(card){ card.className='asset-card '+(side==='CALL'?'fire-call':'fire-put'); setTimeout(()=>card.className='asset-card',3000); }
+  renderLedger();
+}
+
+function toggleAutoInstinct(sym) {
+  const btn = document.getElementById('ia-'+sym);
+  if(autoIntervals[sym]) {
+    clearInterval(autoIntervals[sym]); delete autoIntervals[sym];
+    btn.className='ic-auto'; btn.textContent='AUTO OFF';
+  } else {
+    btn.className='ic-auto on'; btn.textContent='AUTO ON';
+    const bias = INSTINCT_BIAS[sym];
+    const fire = () => manualStrike(sym, bias.side);
+    fire();
+    const localSel = document.getElementById('sel-'+sym);
+    const tfKey = (!localSel || localSel.value==='GLOBAL') ? (selectedTf||'1m') : localSel.value;
+    const tf = TF_LIST.find(t=>t.key===tfKey) || TF_LIST[2];
+    autoIntervals[sym] = setInterval(fire, tf.ms);
+  }
+}
+
+function toggleGlobalAuto() {
+  globalAutoOn = !globalAutoOn;
+  const btn = document.getElementById('global-auto-btn');
+  if(globalAutoOn) {
+    btn.className='ic-auto on'; btn.textContent='AUTO ON';
+    ALL_SYMS.forEach(s => { if(!autoIntervals[s]) toggleAutoInstinct(s); });
+  } else {
+    btn.className='ic-auto'; btn.textContent='AUTO OFF';
+    ALL_SYMS.forEach(s => { if(autoIntervals[s]) toggleAutoInstinct(s); });
+  }
+}
+
+function fmtP(p){return p<0.01?'$'+p.toFixed(6):p<10?'$'+p.toFixed(4):'$'+p.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+</script>
+</body>
+</html>

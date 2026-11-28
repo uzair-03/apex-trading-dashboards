@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-3">
+    <!-- Top Header & Tabs -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div>
+        <div class="text-xs font-semibold text-[var(--foreground)]">30-Day Full Order-Flow Showdown (28 Coins • ₹6,000 Start)</div>
+        <div class="text-xs text-[var(--muted-foreground)]">2026-10-26 to 2026-11-25 UTC • Exact MEXC Fees + 8h Funding + Chronological Slots</div>
+      </div>
+      <div class="flex gap-1 text-xs">
+        <button onclick="showTab('ranking')" id="btn-ranking" class="px-2.5 py-1 rounded font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">All Strategies</button>
+        <button onclick="showTab('frontier')" id="btn-frontier" class="px-2.5 py-1 rounded font-medium bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--card-border)]">Daily ROI Frontier</button>
+        <button onclick="showTab('walk')" id="btn-walk" class="px-2.5 py-1 rounded font-medium bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--card-border)]">H1 vs H2 Proof</button>
+      </div>
+    </div>
+
+    <!-- Winner Banner -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-lg p-2.5">
+        <div class="text-xs text-[var(--muted-foreground)]">#1 Winner (1.5x Fair)</div>
+        <div class="text-sm font-bold text-[var(--success)] mt-0.5">S13 Hybrid</div>
+        <div class="text-xs font-mono text-[var(--foreground)]">+2.90%/day (+135.7%)</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-lg p-2.5">
+        <div class="text-xs text-[var(--muted-foreground)]">Peak Sweet Spot (3s @ 3x)</div>
+        <div class="text-sm font-bold text-[var(--primary)] mt-0.5">+4.69%/day</div>
+        <div class="text-xs font-mono text-[var(--foreground)]">₹23,729 (MaxDD 14.2%)</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-lg p-2.5">
+        <div class="text-xs text-[var(--muted-foreground)]">Max Turbo (2s @ 5x)</div>
+        <div class="text-sm font-bold text-[var(--warning)] mt-0.5">+7.42%/day</div>
+        <div class="text-xs font-mono text-[var(--foreground)]">₹51,361 (MaxDD 37.5%)</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-lg p-2.5">
+        <div class="text-xs text-[var(--muted-foreground)]">Current Demo Bot (S3)</div>
+        <div class="text-sm font-bold text-[var(--foreground)] mt-0.5">+0.52%/day</div>
+        <div class="text-xs font-mono text-[var(--muted-foreground)]">₹7,008 (MaxDD 25.8%)</div>
+      </div>
+    </div>
+
+    <!-- TAB 1: All Strategies Ranking -->
+    <div id="tab-ranking" class="overflow-x-auto max-h-64 overflow-y-auto border border-[var(--card-border)] rounded-lg bg-[var(--card)]">
+      <table class="w-full text-left text-xs font-mono">
+        <thead class="sticky top-0 bg-[var(--card)] border-b border-[var(--card-border)] text-[var(--muted-foreground)]">
+          <tr>
+            <th class="p-2">Strategy (2 Slots @ 1.5x)</th>
+            <th class="p-2 text-right">Daily ROI</th>
+            <th class="p-2 text-right">Final ₹</th>
+            <th class="p-2 text-right">Win%</th>
+            <th class="p-2 text-right">PF</th>
+            <th class="p-2 text-right">MaxDD</th>
+          </tr>
+        </thead>
+        <tbody id="ranking-body" class="divide-y divide-[var(--card-border)]"></tbody>
+      </table>
+    </div>
+
+    <!-- TAB 2: Interactive Leverage & Slot Frontier -->
+    <div id="tab-frontier" class="hidden space-y-2">
+      <div class="flex items-center justify-between bg-[var(--card)] border border-[var(--card-border)] rounded-lg px-3 py-2 text-xs">
+        <span class="text-[var(--muted-foreground)]">Compare <strong class="text-[var(--foreground)]">S13 Hybrid</strong> vs <strong class="text-[var(--foreground)]">S6 Range Cycling</strong> across slot &amp; leverage configs:</span>
+        <select id="slot-filter" onchange="renderFrontier()" class="bg-[var(--background)] border border-[var(--card-border)] rounded px-2 py-1 text-xs text-[var(--foreground)]">
+          <option value="all">2 &amp; 3 Slots</option>
+          <option value="2">2 Slots (Concentrated)</option>
+          <option value="3">3 Slots (Lower Drawdown)</option>
+        </select>
+      </div>
+      <div class="overflow-x-auto max-h-52 overflow-y-auto border border-[var(--card-border)] rounded-lg bg-[var(--card)]">
+        <table class="w-full text-left text-xs font-mono">
+          <thead class="sticky top-0 bg-[var(--card)] border-b border-[var(--card-border)] text-[var(--muted-foreground)]">
+            <tr>
+              <th class="p-2">Setup</th>
+              <th class="p-2 text-right">S13 Daily ROI</th>
+              <th class="p-2 text-right">S13 Final ₹</th>
+              <th class="p-2 text-right">S13 MaxDD</th>
+              <th class="p-2 text-right">S6 Daily ROI</th>
+              <th class="p-2 text-right">S6 MaxDD</th>
+            </tr>
+          </thead>
+          <tbody id="frontier-body" class="divide-y divide-[var(--card-border)]"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: Walk-Forward H1 vs H2 -->
+    <div id="tab-walk" class="hidden overflow-x-auto max-h-64 overflow-y-auto border border-[var(--card-border)] rounded-lg bg-[var(--card)]">
+      <table class="w-full text-left text-xs font-mono">
+        <thead class="sticky top-0 bg-[var(--card)] border-b border-[var(--card-border)] text-[var(--muted-foreground)]">
+          <tr>
+            <th class="p-2">Strategy (2 Slots @ 1.5x)</th>
+            <th class="p-2 text-right">First 15d /day</th>
+            <th class="p-2 text-right">Last 15d /day</th>
+            <th class="p-2 text-right">30d /day</th>
+            <th class="p-2 text-center">Both Halves +</th>
+          </tr>
+        </thead>
+        <tbody id="walk-body" class="divide-y divide-[var(--card-border)]"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const strategies = [
+      { name: "S13: Range-Extreme Asymmetric Hybrid", daily: "+2.90%", fin: "₹14,142.50", wr: "62.0%", pf: "2.09", dd: "12.4%", pos: true },
+      { name: "S6: Sequential 2-Way Range Cycling", daily: "+2.46%", fin: "₹12,446.49", wr: "55.4%", pf: "1.70", dd: "11.1%", pos: true },
+      { name: "S14: S6 High-Beta Coin Subset", daily: "+2.43%", fin: "₹12,322.42", wr: "53.4%", pf: "1.65", dd: "15.6%", pos: true },
+      { name: "S7: Wide Asymmetric Swing (+20%/-10%)", daily: "+1.98%", fin: "₹10,801.65", wr: "80.0%", pf: "7.19", dd: "13.7%", pos: true },
+      { name: "S3: Live Demo Engine (Tiered + BTC)", daily: "+0.52%", fin: "₹7,007.84", wr: "44.3%", pf: "1.16", dd: "25.8%", pos: true },
+      { name: "S2: Combined L/S + Funding Gate", daily: "+0.45%", fin: "₹6,869.35", wr: "45.7%", pf: "1.07", dd: "30.1%", pos: true },
+      { name: "S9: High-Velocity Precision Scalp", daily: "+0.41%", fin: "₹6,793.16", wr: "43.0%", pf: "1.06", dd: "19.0%", pos: true },
+      { name: "S8: OI + Taker Triple-Confluence", daily: "-0.01%", fin: "₹5,973.11", wr: "40.7%", pf: "0.97", dd: "31.3%", pos: false },
+      { name: "S12: Neg-Funding & Bear-Trap", daily: "-0.24%", fin: "₹5,582.87", wr: "47.5%", pf: "0.91", dd: "30.6%", pos: false },
+      { name: "S5: Stairs / Simultaneous Dual-Hedge", daily: "-0.41%", fin: "₹5,304.93", wr: "45.9%", pf: "0.92", dd: "17.6%", pos: false },
+      { name: "S11: Ultra-Selective Extreme Crowding", daily: "-0.43%", fin: "₹5,278.92", wr: "38.6%", pf: "0.83", dd: "24.4%", pos: false },
+      { name: "S10: ATR-Adaptive Volatility R:R", daily: "-0.70%", fin: "₹4,861.11", wr: "40.0%", pf: "0.84", dd: "29.4%", pos: false },
+      { name: "S4: 60/40 Split Runner (+10%/+25%)", daily: "-1.06%", fin: "₹4,355.87", wr: "34.8%", pf: "0.56", dd: "34.1%", pos: false },
+      { name: "S1: Quick 10% Whale Sniper (Long Only)", daily: "-1.91%", fin: "₹3,365.64", wr: "27.7%", pf: "0.67", dd: "49.3%", pos: false }
+    ];
+
+    const frontier = [
+      { slots: 2, cfg: "2 slots @ 1.0x", s13d: "+2.00%", s13f: "₹10,873", s13dd: "8.4%", s6d: "+1.71%", s6dd: "7.4%" },
+      { slots: 2, cfg: "2 slots @ 1.5x", s13d: "+2.90%", s13f: "₹14,143", s13dd: "12.4%", s6d: "+2.46%", s6dd: "11.1%" },
+      { slots: 2, cfg: "2 slots @ 2.0x", s13d: "+3.73%", s13f: "₹18,010", s13dd: "16.2%", s6d: "+3.14%", s6dd: "14.7%" },
+      { slots: 2, cfg: "2 slots @ 3.0x", s13d: "+5.21%", s13f: "₹27,506", s13dd: "23.7%", s6d: "+4.30%", s6dd: "22.1%" },
+      { slots: 2, cfg: "2 slots @ 4.0x", s13d: "+6.43%", s13f: "₹38,961", s13dd: "30.7%", s6d: "+5.16%", s6dd: "29.8%" },
+      { slots: 2, cfg: "2 slots @ 5.0x", s13d: "+7.42%", s13f: "₹51,361", s13dd: "37.5%", s6d: "+5.73%", s6dd: "38.1%" },
+      { slots: 3, cfg: "3 slots @ 1.5x", s13d: "+2.55%", s13f: "₹12,757", s13dd: "7.5%", s6d: "+2.37%", s6dd: "10.0%" },
+      { slots: 3, cfg: "3 slots @ 2.0x", s13d: "+3.30%", s13f: "₹15,910", s13dd: "9.8%", s6d: "+3.07%", s6dd: "13.5%" },
+      { slots: 3, cfg: "3 slots @ 3.0x ★", s13d: "+4.69%", s13f: "₹23,729", s13dd: "14.2%", s6d: "+4.30%", s6dd: "20.6%" },
+      { slots: 3, cfg: "3 slots @ 4.0x", s13d: "+5.91%", s13f: "₹33,582", s13dd: "18.3%", s6d: "+5.36%", s6dd: "27.3%" },
+      { slots: 3, cfg: "3 slots @ 5.0x", s13d: "+6.97%", s13f: "₹45,236", s13dd: "22.3%", s6d: "+6.23%", s6dd: "33.7%" }
+    ];
+
+    const walk = [
+      { name: "S13: Range-Extreme Asymmetric Hybrid", h1: "+3.19%", h2: "+2.15%", full: "+2.90%", both: true },
+      { name: "S6: Sequential 2-Way Range Cycling", h1: "+2.52%", h2: "+2.13%", full: "+2.46%", both: true },
+      { name: "S14: S6 High-Beta Coin Subset", h1: "+1.87%", h2: "+2.27%", full: "+2.43%", both: true },
+      { name: "S7: Wide Asymmetric Swing (+20%/-10%)", h1: "+1.64%", h2: "+1.66%", full: "+1.98%", both: true },
+      { name: "S2: Combined L/S + Funding Gate", h1: "+1.60%", h2: "+0.37%", full: "+0.45%", both: true },
+      { name: "S3: Live Demo Engine (Tiered + BTC)", h1: "-0.18%", h2: "-0.41%", full: "+0.52%", both: false },
+      { name: "S9: High-Velocity Precision Scalp", h1: "-0.68%", h2: "+1.62%", full: "+0.41%", both: false },
+      { name: "S8: OI + Taker Triple-Confluence", h1: "-1.12%", h2: "+2.60%", full: "-0.01%", both: false }
+    ];
+
+    document.getElementById('ranking-body').innerHTML = strategies.map((s, i) => `
+      <tr class="${i === 0 ? 'bg-[var(--primary)]/10 font-semibold' : ''}">
+        <td class="p-2 font-sans text-[var(--foreground)]">${s.name}</td>
+        <td class="p-2 text-right font-bold ${s.pos ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${s.daily}</td>
+        <td class="p-2 text-right text-[var(--foreground)]">${s.fin}</td>
+        <td class="p-2 text-right text-[var(--muted-foreground)]">${s.wr}</td>
+        <td class="p-2 text-right text-[var(--muted-foreground)]">${s.pf}</td>
+        <td class="p-2 text-right text-[var(--muted-foreground)]">${s.dd}</td>
+      </tr>
+    `).join('');
+
+    function renderFrontier() {
+      const val = document.getElementById('slot-filter').value;
+      const rows = frontier.filter(r => val === 'all' || String(r.slots) === val);
+      document.getElementById('frontier-body').innerHTML = rows.map(r => `
+        <tr class="${r.cfg.includes('★') ? 'bg-[var(--primary)]/10 font-semibold' : ''}">
+          <td class="p-2 text-[var(--foreground)]">${r.cfg}</td>
+          <td class="p-2 text-right font-bold text-[var(--success)]">${r.s13d}</td>
+          <td class="p-2 text-right text-[var(--foreground)]">${r.s13f}</td>
+          <td class="p-2 text-right text-[var(--muted-foreground)]">${r.s13dd}</td>
+          <td class="p-2 text-right text-[var(--primary)]">${r.s6d}</td>
+          <td class="p-2 text-right text-[var(--muted-foreground)]">${r.s6dd}</td>
+        </tr>
+      `).join('');
+    }
+    renderFrontier();
+
+    document.getElementById('walk-body').innerHTML = walk.map(w => `
+      <tr>
+        <td class="p-2 font-sans text-[var(--foreground)]">${w.name}</td>
+        <td class="p-2 text-right ${w.h1.startsWith('+') ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${w.h1}</td>
+        <td class="p-2 text-right ${w.h2.startsWith('+') ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${w.h2}</td>
+        <td class="p-2 text-right font-bold text-[var(--foreground)]">${w.full}</td>
+        <td class="p-2 text-center">${w.both ? '✅ YES' : '❌ NO'}</td>
+      </tr>
+    `).join('');
+
+    function showTab(t) {
+      ['ranking','frontier','walk'].forEach(id => {
+        document.getElementById('tab-' + id).classList.toggle('hidden', id !== t);
+        const btn = document.getElementById('btn-' + id);
+        if (id === t) {
+          btn.className = 'px-2.5 py-1 rounded font-medium bg-[var(--primary)] text-[var(--primary-foreground)]';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded font-medium bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--card-border)]';
+        }
+      });
+    }
+  </script>
+</body>
+</html>

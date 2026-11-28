@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>APEX 10-SET PAPER TRADER</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050508;--panel:#0e0e15;--accent:#00f5d4;--up:#00e676;--down:#ff3d6b;--gold:#ffd600;--text:#fff;--muted:#555;--border:rgba(255,255,255,0.06)}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Outfit',sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh;padding:25px;background-image:radial-gradient(circle at 0% 0%,rgba(0,245,212,0.05),transparent 40%)}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;padding-bottom:15px;border-bottom:1px solid var(--border)}
+h1{font-weight:900;font-size:1.8rem;letter-spacing:-1px}
+h1 span{color:var(--accent)}
+.btn{background:var(--accent);color:#000;border:none;padding:10px 24px;border-radius:10px;font-weight:900;font-size:0.9rem;cursor:pointer;transition:.2s}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn.stop{background:var(--down);color:#fff}
+/* STATS */
+.stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.stat-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:15px;text-align:center}
+.stat-val{font-size:1.6rem;font-weight:900;margin-bottom:4px}
+.stat-label{font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:700}
+/* SETS GRID */
+.sets-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:25px}
+@media(max-width:1000px){.sets-grid{grid-template-columns:repeat(2,1fr)}}
+.set-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center;transition:.2s;position:relative}
+.set-card.trading{border-color:var(--accent);box-shadow:0 0 15px rgba(0,245,212,0.1)}
+.set-num{font-size:0.6rem;color:var(--muted);position:absolute;top:8px;left:10px;font-weight:900}
+.set-bal{font-size:1.2rem;font-weight:900;margin-top:5px}
+.set-status{font-size:0.6rem;text-transform:uppercase;margin-top:4px;font-weight:700;color:var(--muted)}
+.set-timer{font-size:0.8rem;font-weight:900;color:var(--accent);margin-top:2px}
+.set-status.win{color:var(--up)}.set-status.loss{color:var(--down)}.set-status.live{color:var(--accent)}
+/* LEDGER */
+.ledger-panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px}
+.ledger-title{font-size:0.9rem;font-weight:900;margin-bottom:15px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+table{width:100%;border-collapse:collapse;font-size:0.8rem}
+th{color:var(--muted);text-transform:uppercase;font-size:0.65rem;padding:10px;border-bottom:1px solid var(--border)}
+td{padding:12px 10px;border-bottom:1px solid rgba(255,255,255,0.02)}
+.badge{padding:3px 8px;border-radius:5px;font-size:0.65rem;font-weight:900}
+.badge.call{background:rgba(0,230,118,0.1);color:var(--up)}
+.badge.put{background:rgba(255,61,107,0.1);color:var(--down)}
+.green{color:var(--up)}.red{color:var(--down)}.gold{color:var(--gold)}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>APEX <span>10-SET TRADER</span></h1>
+    <div style="font-size:0.75rem;color:var(--muted);margin-top:4px">1-Minute Instinct Engine | Isolated Compounding</div>
+  </div>
+  <button class="btn" id="master-btn" onclick="toggleSystem()">&#9654; START 10-SET PAPER TRADING</button>
+</div>
+
+<div class="stats-bar">
+  <div class="stat-card">
+    <div class="stat-val" id="stat-total-bal">$1,000.00</div>
+    <div class="stat-label">Total Bankroll</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val" id="stat-roi">0.0%</div>
+    <div class="stat-label">Net ROI</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val" id="stat-unit-stake">$100.00</div>
+    <div class="stat-label">Active Unit Stake (1/10th)</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val green" id="stat-wins">0</div>
+    <div class="stat-label">Total Wins</div>
+  </div>
+</div>
+
+<!-- 10 SETS GRID -->
+<div class="sets-grid" id="sets-grid"></div>
+
+<div class="ledger-panel">
+  <div class="ledger-title">&#128203; Live Isolated Trade Ledger (Last 10)</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Set</th>
+        <th>Asset</th>
+        <th>Side</th>
+        <th>Stake</th>
+        <th>Entry</th>
+        <th>Exit / Live</th>
+        <th>Result</th>
+        <th>Set Profit</th>
+      </tr>
+    </thead>
+    <tbody id="ledger-body">
+      <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:30px">Press Start to initialize 10 isolated sets.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+const PAYOUT = 0.75;
+const NUM_SETS = 10;
+const INITIAL_PER_SET = 100.00;
+
+let isRunning = false;
+let sets = []; 
+let allTrades = [];
+let prices = { ETH: 0, BTC: 0 };
+let sockets = {};
+let activeSetIdx = 0; // The set currently "on deck" or "in trade"
+let globalTradeActive = false;
+
+// Initialize Sets
+function initSets() {
+  const grid = document.getElementById('sets-grid');
+  grid.innerHTML = '';
+  sets = [];
+  for(let i=1; i<=NUM_SETS; i++) {
+    sets.push({ id: i, balance: INITIAL_PER_SET, wins: 0, losses: 0, currentTrade: null });
+    grid.innerHTML += `
+      <div class="set-card" id="set-card-${i}">
+        <div class="set-num">SET #${i}</div>
+        <div class="set-bal" id="set-bal-${i}">$100.00</div>
+        <div class="set-status" id="set-status-${i}">IDLE</div>
+        <div class="set-timer" id="set-timer-${i}"></div>
+      </div>`;
+  }
+}
+initSets();
+
+function toggleSystem() {
+  const btn = document.getElementById('master-btn');
+  isRunning = !isRunning;
+  if (isRunning) {
+    btn.innerHTML = '&#9209; STOP UNIT RELAY';
+    btn.className = 'btn stop';
+    startDataFeeds();
+    // Start the first set in the relay
+    setTimeout(() => fireSetTrade(), 2000);
+  } else {
+    btn.innerHTML = '&#9654; START 10-SET PAPER TRADING';
+    btn.className = 'btn';
+    stopDataFeeds();
+  }
+}
+
+function startDataFeeds() {
+  ['ETH', 'BTC'].forEach(sym => {
+    sockets[sym] = new WebSocket(`wss://stream.binance.com:9443/ws/${sym.toLowerCase()}usdt@trade`);
+    sockets[sym].onmessage = (e) => prices[sym] = parseFloat(JSON.parse(e.data).p);
+  });
+}
+
+function stopDataFeeds() {
+  Object.values(sockets).forEach(s => s.close());
+}
+
+function fireSetTrade() {
+  if (!isRunning || globalTradeActive) return;
+  
+  const set = sets[activeSetIdx];
+  // Relay logic: Alternate BTC/ETH
+  const sym = activeSetIdx % 2 === 0 ? 'BTC' : 'ETH';
+  const side = sym === 'BTC' ? 'PUT' : 'CALL';
+  const price = prices[sym];
+  
+  if (!price) {
+    setTimeout(() => fireSetTrade(), 1000);
+    return;
+  }
+
+  const stake = set.balance; // Use the balance of this specific set
+  globalTradeActive = true;
+  
+  const trade = {
+    setId: set.id,
+    sym: sym,
+    side: side,
+    entry: price,
+    expiry: Date.now() + 60000, 
+    stake: stake,
+    resolved: false
+  };
+  
+  set.currentTrade = trade;
+  allTrades.unshift(trade);
+  
+  document.querySelectorAll('.set-card').forEach(c => c.classList.remove('trading'));
+  document.getElementById(`set-card-${set.id}`).classList.add('trading');
+  document.getElementById(`set-status-${set.id}`).textContent = 'ACTIVE';
+  document.getElementById(`set-status-${set.id}`).className = 'set-status live';
+  
+  updateUI();
+}
+
+function resolveTrades() {
+  const now = Date.now();
+  let changed = false;
+  
+  if (globalTradeActive) {
+    const set = sets[activeSetIdx];
+    const t = set.currentTrade;
+    
+    if (t && !t.resolved && now >= t.expiry) {
+      const exitPrice = prices[t.sym] || t.entry;
+      t.exit = exitPrice;
+      t.resolved = true;
+      
+      const won = (t.side === 'CALL' && exitPrice > t.entry) || (t.side === 'PUT' && exitPrice < t.entry);
+      const resultValue = won ? (t.stake * PAYOUT) : (-t.stake);
+      
+      // DISTRIBUTED COMPOUNDING: Divide profit/loss by 10 and apply to all sets
+      const distribution = resultValue / NUM_SETS;
+      sets.forEach(s => {
+        s.balance += (s === set ? (won ? t.stake : 0) : 0) + distribution;
+        // Wait, math check: 
+        // If we have 10 sets of 100. Total 1000.
+        // Set 1 trades 100. Win 75. 
+        // Total balance should be 1075.
+        // So each set should have 107.50.
+        // The trade "returns" the stake to the original set, then we add the spread profit.
+        // Let's simplify:
+      });
+      
+      // Simple Global Update:
+      let totalPool = sets.reduce((a,b) => a + b.balance + (b.currentTrade ? b.currentTrade.stake : 0), 0);
+      totalPool += resultValue; // Add profit/loss to total
+      sets.forEach(s => s.balance = totalPool / NUM_SETS); // Re-divide everything equally
+      
+      if (won) {
+        sWins++;
+        t.pnl = t.stake * PAYOUT;
+      } else {
+        sLosses++;
+        t.pnl = -t.stake;
+      }
+      
+      set.currentTrade = null;
+      globalTradeActive = false;
+      document.getElementById(`set-card-${set.id}`).classList.remove('trading');
+      
+      // Move to next set in relay
+      activeSetIdx = (activeSetIdx + 1) % NUM_SETS;
+      changed = true;
+      
+      if (isRunning) {
+        setTimeout(() => fireSetTrade(), 1000);
+      }
+    }
+  }
+  
+  if (changed) updateUI();
+}
+
+let sWins = 0, sLosses = 0; // Global counters
+
+function updateUI() {
+  let totalBal = 0;
+  sets.forEach(s => {
+    const bal = s.balance + (s.currentTrade ? s.currentTrade.stake : 0);
+    totalBal += bal;
+    document.getElementById(`set-bal-${s.id}`).textContent = '$' + bal.toFixed(2);
+    
+    // Timer update
+    const timerEl = document.getElementById(`set-timer-${s.id}`);
+    if (s.currentTrade && !s.currentTrade.resolved) {
+      const remaining = Math.max(0, Math.floor((s.currentTrade.expiry - Date.now()) / 1000));
+      timerEl.textContent = remaining + 's';
+    } else {
+      timerEl.textContent = '';
+    }
+  });
+  
+  const roi = ((totalBal / 1000) - 1) * 100;
+  document.getElementById('stat-total-bal').textContent = '$' + totalBal.toLocaleString();
+  document.getElementById('stat-roi').textContent = (roi > 0 ? '+' : '') + roi.toFixed(1) + '%';
+  document.getElementById('stat-roi').className = 'stat-val ' + (roi >= 0 ? 'green' : 'red');
+  document.getElementById('stat-wins').textContent = sWins;
+  document.getElementById('stat-unit-stake').textContent = '$' + (totalBal / 10).toFixed(2);
+  
+  // Ledger
+  const tbody = document.getElementById('ledger-body');
+  tbody.innerHTML = allTrades.slice(0, 10).map(t => {
+    const cur = prices[t.sym] || t.entry;
+    const isWin = t.resolved ? (t.pnl > 0) : ((t.side === 'CALL' && cur > t.entry) || (t.side === 'PUT' && cur < t.entry));
+    return `<tr>
+      <td><b>SET #${t.setId}</b></td>
+      <td>${t.sym}</td>
+      <td><span class="badge ${t.side.toLowerCase()}">${t.side}</span></td>
+      <td>$${t.stake.toFixed(2)}</td>
+      <td>$${t.entry.toFixed(4)}</td>
+      <td class="${isWin ? 'green' : 'red'}">$${t.resolved ? t.exit.toFixed(4) : cur.toFixed(4)}</td>
+      <td>${t.resolved ? (t.pnl > 0 ? 'WIN' : 'LOSS') : 'LIVE'}</td>
+      <td class="${t.pnl > 0 ? 'green' : (t.pnl < 0 ? 'red' : '')}">${t.pnl ? (t.pnl > 0 ? '+' : '') + '$' + t.pnl.toFixed(2) : '--'}</td>
+    </tr>`;
+  }).join('');
+}
+
+setInterval(resolveTrades, 1000);
+setInterval(() => { if(isRunning) updateUI(); }, 1000);
+</script>
+</body>
+</html>

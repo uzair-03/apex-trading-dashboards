@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Binance Futures Crypto Dashboard</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { background: var(--background); color: var(--foreground); font-family: inherit; margin: 0; padding: 0; }
+
+    .pump { color: #22c55e; }
+    .dump { color: #ef4444; }
+    .neutral { color: var(--muted-foreground); }
+
+    .badge-super-pump { background: rgba(34,197,94,0.22); color: #22c55e; border: 1px solid rgba(34,197,94,0.45); font-weight: 700; }
+    .badge-pump { background: rgba(34,197,94,0.12); color: #22c55e; border: 1px solid rgba(34,197,94,0.25); }
+    .badge-super-dump { background: rgba(239,68,68,0.22); color: #ef4444; border: 1px solid rgba(239,68,68,0.45); font-weight: 700; }
+    .badge-dump { background: rgba(239,68,68,0.12); color: #ef4444; border: 1px solid rgba(239,68,68,0.25); }
+    .badge-neutral { background: rgba(148,163,184,0.12); color: var(--muted-foreground); border: 1px solid rgba(148,163,184,0.2); }
+
+    .btn-tab { transition: all 0.15s ease; border: 1px solid var(--border); }
+    .btn-tab.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+    .btn-tab:not(.active):hover { background: var(--accent); }
+
+    .coin-row { transition: background 0.12s ease; }
+    .coin-row:hover { background: var(--accent); }
+
+    .gradient-pump { background: linear-gradient(90deg, rgba(34,197,94,0.07) 0%, transparent 100%); }
+    .gradient-dump { background: linear-gradient(90deg, rgba(239,68,68,0.07) 0%, transparent 100%); }
+
+    .sort-icon { opacity: 0.35; font-size: 10px; margin-left: 2px; }
+    .sort-icon.asc::after { content: ' ▲'; color: var(--primary); opacity: 1; }
+    .sort-icon.desc::after { content: ' ▼'; color: var(--primary); opacity: 1; }
+
+    @keyframes pulse-green { 0%,100%{opacity:1; transform:scale(1);} 50%{opacity:0.3; transform:scale(0.85);} }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; animation: pulse-green 1.8s infinite; display: inline-block; }
+    .live-dot.paused { background: #eab308; animation: none; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    table { border-collapse: separate; border-spacing: 0; width: 100%; }
+    th { position: sticky; top: 0; background: var(--card); z-index: 10; backdrop-filter: blur(8px); }
+
+    .search-input { background: var(--card); border: 1px solid var(--border); color: var(--foreground); border-radius: 8px; padding: 6px 12px; outline: none; }
+    .search-input:focus { border-color: var(--primary); }
+    .search-input::placeholder { color: var(--placeholder); }
+
+    select.styled-select { background: var(--card); border: 1px solid var(--border); color: var(--foreground); border-radius: 8px; padding: 6px 10px; outline: none; cursor: pointer; }
+    select.styled-select:focus { border-color: var(--primary); }
+
+    .loading-shimmer {
+      display: inline-block;
+      width: 42px;
+      height: 12px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0.05) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 4px;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .stat-card:hover { border-color: var(--primary); }
+  </style>
+</head>
+<body class="p-3 md:p-6 space-y-4">
+
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-xl font-black text-amber-500">
+        ⚡
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg md:text-xl font-bold tracking-tight">Binance Futures Market Pulse</h1>
+          <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/20 text-amber-500 border border-amber-500/30 uppercase tracking-wider">All 500+ Contracts</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">Real-time pump &amp; dump radar across 10m, 1h, 4h, 12h, 1d, 7d, 14d, 30d timeframes</p>
+      </div>
+    </div>
+
+    <!-- Actions & Status -->
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+        <span class="live-dot" id="live-indicator"></span>
+        <span id="connection-status" class="font-medium">Connecting...</span>
+        <span class="text-[var(--border)]">|</span>
+        <span id="pairs-count" class="font-bold text-[var(--foreground)]">0</span> pairs
+      </div>
+      <button id="refresh-btn" class="btn-tab text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1">
+        <span>⟳</span> Refresh
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-5 gap-3" id="summary-cards">
+    <div class="stat-card">
+      <div class="text-[11px] text-[var(--muted-foreground)] flex items-center justify-between">
+        <span>🚀 Pumping (>+5%)</span>
+        <span class="text-xs">📈</span>
+      </div>
+      <div class="text-2xl font-black pump mt-1" id="stat-pumps">—</div>
+      <div class="text-[10px] text-[var(--muted-foreground)] mt-0.5" id="stat-super-pumps">0 with >15% surge</div>
+    </div>
+    <div class="stat-card">
+      <div class="text-[11px] text-[var(--muted-foreground)] flex items-center justify-between">
+        <span>💥 Dumping (<-5%)</span>
+        <span class="text-xs">📉</span>
+      </div>
+      <div class="text-2xl font-black dump mt-1" id="stat-dumps">—</div>
+      <div class="text-[10px] text-[var(--muted-foreground)] mt-0.5" id="stat-super-dumps">0 with >15% crash</div>
+    </div>
+    <div class="stat-card">
+      <div class="text-[11px] text-[var(--muted-foreground)] flex items-center justify-between">
+        <span>👑 Top Gainer</span>
+        <span class="text-xs">🏆</span>
+      </div>
+      <div class="text-sm font-black pump truncate mt-1" id="stat-top-gainer">—</div>
+      <div class="text-[10px] text-[var(--muted-foreground)] mt-0.5" id="stat-top-gainer-sym">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="text-[11px] text-[var(--muted-foreground)] flex items-center justify-between">
+        <span>💀 Top Loser</span>
+        <span class="text-xs">🩸</span>
+      </div>
+      <div class="text-sm font-black dump truncate mt-1" id="stat-top-loser">—</div>
+      <div class="text-[10px] text-[var(--muted-foreground)] mt-0.5" id="stat-top-loser-sym">—</div>
+    </div>
+    <div class="stat-card col-span-2 md:col-span-1">
+      <div class="text-[11px] text-[var(--muted-foreground)] flex items-center justify-between">
+        <span>📊 24h Total Vol</span>
+        <span class="text-xs">💰</span>
+      </div>
+      <div class="text-lg font-bold text-[var(--foreground)] mt-1" id="stat-total-vol">—</div>
+      <div class="text-[10px] text-[var(--muted-foreground)] mt-0.5">Binance Perpetual Futures</div>
+    </div>
+  </div>
+
+  <!-- Timeframe Selector & Scanning Control -->
+  <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 md:p-4 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <!-- Timeframe Selector -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-xs font-semibold text-[var(--muted-foreground)] uppercase mr-1">Timeframe:</span>
+        <button class="btn-tab text-xs px-2.5 py-1 rounded-lg font-medium" data-tf="10m">10 Min</button>
+        <button class="btn-tab text-xs px-2.5 py-1 rounded-lg font-medium" data-tf="1h">1 Hour</button>
+        <button class="btn-tab text-xs px-2.5 py-1 rounded-lg font-medium" data-tf="4h">4 Hours</button>
+        <button class="btn-tab text-xs px-2.5 py-1 rounded-lg font-medium" data-tf="12h">12 Hours</button>
+        <button class="btn-tab text-xs px-2.5 py-1 rounded-lg font-medium active" data-tf="24h">1 Day (24h)</button>
+        <button class="btn-tab text-xs px-2.5 py-1 rounded-lg font-medium" data-tf="7d">1 Week (7d)</button>
+        <button class="btn-tab text-xs px-2.5 py-1 rounded-lg font-medium" data-tf="14d">2 Weeks (14d)</button>
+        <button class="btn-tab text-xs px-2.5 py-1 rounded-lg font-medium" data-tf="30d">1 Month (30d)</button>
+      </div>
+
+      <!-- Multi-Timeframe Kline Scanner Status -->
+      <div class="flex items-center gap-2 text-xs">
+        <span class="text-[var(--muted-foreground)]" id="scanner-status">Scanner: idle</span>
+        <div class="w-24 h-1.5 bg-[var(--border)] rounded-full overflow-hidden">
+          <div id="scanner-progress-bar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <button id="scan-now-btn" class="text-[11px] text-[var(--link)] hover:underline font-medium">Scan Visible</button>
+      </div>
+    </div>
+
+    <!-- Secondary Filters & Search Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-xs text-[var(--muted-foreground)]">Filter:</span>
+        <button class="btn-tab active text-xs px-3 py-1 rounded-lg" data-filter="all">All Futures (500+)</button>
+        <button class="btn-tab text-xs px-3 py-1 rounded-lg" data-filter="pump">🚀 Pumping</button>
+        <button class="btn-tab text-xs px-3 py-1 rounded-lg" data-filter="dump">💥 Dumping</button>
+        <button class="btn-tab text-xs px-3 py-1 rounded-lg" data-filter="highvol">🔥 High Volume (> $100M)</button>
+        <button class="btn-tab text-xs px-3 py-1 rounded-lg" data-filter="usdt">USDT Pairs</button>
+        <button class="btn-tab text-xs px-3 py-1 rounded-lg" data-filter="usdc">USDC Pairs</button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <input id="search-box" class="search-input text-xs w-44" placeholder="🔍 Search e.g. BTC, PEPE..." />
+        <select id="page-size-sel" class="styled-select text-xs">
+          <option value="25">Show 25</option>
+          <option value="50" selected>Show 50</option>
+          <option value="100">Show 100</option>
+          <option value="500">Show All 500+</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Table Card -->
+  <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-sm">
+    <div class="overflow-x-auto max-h-[620px] overflow-y-auto">
+      <table>
+        <thead>
+          <tr class="text-xs text-[var(--muted-foreground)] border-b border-[var(--border)] select-none">
+            <th class="py-3 px-3 text-left font-semibold w-10">#</th>
+            <th class="py-3 px-3 text-left font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="symbol">
+              Contract <span class="sort-icon" id="sort-symbol"></span>
+            </th>
+            <th class="py-3 px-3 text-right font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="lastPrice">
+              Price <span class="sort-icon" id="sort-lastPrice"></span>
+            </th>
+            <th class="py-3 px-3 text-right font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="tf_10m" title="10 Min Price Change">
+              10m <span class="sort-icon" id="sort-tf_10m"></span>
+            </th>
+            <th class="py-3 px-3 text-right font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="tf_1h" title="1 Hour Price Change">
+              1h <span class="sort-icon" id="sort-tf_1h"></span>
+            </th>
+            <th class="py-3 px-3 text-right font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="tf_4h" title="4 Hours Price Change">
+              4h <span class="sort-icon" id="sort-tf_4h"></span>
+            </th>
+            <th class="py-3 px-3 text-right font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="tf_12h" title="12 Hours Price Change">
+              12h <span class="sort-icon" id="sort-tf_12h"></span>
+            </th>
+            <th class="py-3 px-3 text-right font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="priceChangePercent" title="1 Day (24h) Price Change">
+              1D (24h) <span class="sort-icon" id="sort-priceChangePercent"></span>
+            </th>
+            <th class="py-3 px-3 text-right font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="tf_7d" title="1 Week (7d) Price Change">
+              1W (7d) <span class="sort-icon" id="sort-tf_7d"></span>
+            </th>
+            <th class="py-3 px-3 text-right font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="tf_14d" title="2 Weeks (14d) Price Change">
+              2W (14d) <span class="sort-icon" id="sort-tf_14d"></span>
+            </th>
+            <th class="py-3 px-3 text-right font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="tf_30d" title="1 Month (30d) Price Change">
+              1M (30d) <span class="sort-icon" id="sort-tf_30d"></span>
+            </th>
+            <th class="py-3 px-3 text-right font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="quoteVolume">
+              24h Vol (USDT) <span class="sort-icon" id="sort-quoteVolume"></span>
+            </th>
+            <th class="py-3 px-3 text-right font-semibold">24h Range</th>
+            <th class="py-3 px-3 text-center font-semibold cursor-pointer" data-sort="signalScore">Signal</th>
+            <th class="py-3 px-3 text-center font-semibold w-16">Trade</th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+          <tr>
+            <td colspan="15" class="text-center py-20 text-[var(--muted-foreground)]">
+              <div class="flex flex-col items-center gap-3">
+                <div class="text-3xl animate-spin text-amber-500">⚡</div>
+                <div class="font-medium">Connecting to Binance Futures API...</div>
+                <div class="text-xs opacity-60">Loading all perpetual contracts &amp; 24h ticker feed</div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination & Footer bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 p-3 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+      <div id="pagination-info">Showing 0 of 0 contracts</div>
+      <div class="flex items-center gap-1.5" id="pagination-controls">
+        <button id="prev-page-btn" class="btn-tab px-2.5 py-1 rounded-md font-medium disabled:opacity-40" disabled>◀ Prev</button>
+        <span id="current-page-display" class="px-2 font-mono font-medium text-[var(--foreground)]">Page 1</span>
+        <button id="next-page-btn" class="btn-tab px-2.5 py-1 rounded-md font-medium disabled:opacity-40">Next ▶</button>
+      </div>
+      <div>
+        <span>Direct live feed from Binance Futures (fapi.binance.com)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detailed Guide Callout -->
+  <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 text-xs text-[var(--muted-foreground)] flex items-start gap-3">
+    <div class="text-xl">💡</div>
+    <div class="space-y-1">
+      <div class="font-semibold text-[var(--foreground)]">Pro Tips for Binance Futures Pump &amp; Dump Tracking:</div>
+      <div>
+        • <strong>10m &amp; 1h Surges:</strong> Coins with a rapid 10m surge (>3%) alongside high 1h change are often undergoing active momentum breakouts or short squeezes.
+      </div>
+      <div>
+        • <strong>1D to 30D Trend:</strong> Use the 1D, 1W, 2W, and 1M columns to see whether a pump is a short-term bounce inside a macro downtrend or the start of a multi-week rally.
+      </div>
+      <div>
+        • <strong>Multi-Timeframe Scanner:</strong> The scanner automatically fetches candle history (5m and daily klines) for active contracts. Click <strong>"Scan Visible"</strong> or sort by any timeframe header to trigger deep scanning!
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ─── STATE ───────────────────────────────────────────────────────────────────
+  let rawTickers = [];         // All Binance futures tickers
+  let validSymbols = new Set(); // Perpetual symbols only
+  let symbolMeta = {};         // symbol -> { base, quote }
+  let klinesCache = {};        // symbol -> { tf_10m, tf_1h, tf_4h, tf_12h, tf_7d, tf_14d, tf_30d, scannedAt }
+
+  let activeTf = '24h';
+  let activeFilter = 'all';
+  let activeSortKey = 'priceChangePercent';
+  let activeSortDir = 'desc';
+  let searchQuery = '';
+  let pageSize = 50;
+  let currentPage = 1;
+
+  let isScanning = false;
+  let scanQueue = [];
+  let scannedCount = 0;
+  let totalToScan = 0;
+
+  let ws = null;
+  let pollInterval = null;
+
+  // ─── INIT ────────────────────────────────────────────────────────────────────
+  async function init() {
+    setupEventListeners();
+    await fetchExchangeInfo();
+    await fetch24hTickers();
+    startWebSocket();
+    startPollingFallback();
+    triggerScannerForVisible();
+  }
+
+  // ─── EXCHANGE INFO (Perpetual contracts only) ─────────────────────────────────
+  async function fetchExchangeInfo() {
+    try {
+      const res = await fetch('https://fapi.binance.com/fapi/v1/exchangeInfo');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      data.symbols.forEach(s => {
+        if (s.status === 'TRADING' && s.contractType === 'PERPETUAL') {
+          validSymbols.add(s.symbol);
+          symbolMeta[s.symbol] = {
+            base: s.baseAsset,
+            quote: s.quoteAsset,
+            pricePrecision: s.pricePrecision,
+            quantityPrecision: s.quantityPrecision
+          };
+        }
+      });
+      document.getElementById('pairs-count').textContent = validSymbols.size;
+    } catch (e) {
+      console.warn('exchangeInfo fetch warning:', e);
+    }
+  }
+
+  // ─── 24H TICKERS (Instant all 500+ pairs) ────────────────────────────────────
+  async function fetch24hTickers() {
+    try {
+      const res = await fetch('https://fapi.binance.com/fapi/v1/ticker/24hr');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      processTickers(data);
+      document.getElementById('connection-status').textContent = 'Live REST Connected';
+      document.getElementById('live-indicator').classList.remove('paused');
+    } catch (e) {
+      console.error('Ticker fetch error:', e);
+      document.getElementById('connection-status').textContent = 'Reconnecting...';
+      document.getElementById('live-indicator').classList.add('paused');
+    }
+  }
+
+  function processTickers(data) {
+    const list = [];
+    data.forEach(item => {
+      // Keep only perpetual contracts
+      if (validSymbols.size > 0 && !validSymbols.has(item.symbol)) return;
+
+      const lastPrice = parseFloat(item.lastPrice) || 0;
+      const priceChangePercent = parseFloat(item.priceChangePercent) || 0;
+      const quoteVolume = parseFloat(item.quoteVolume) || 0;
+      const volume = parseFloat(item.volume) || 0;
+      const highPrice = parseFloat(item.highPrice) || 0;
+      const lowPrice = parseFloat(item.lowPrice) || 0;
+
+      const meta = symbolMeta[item.symbol] || { base: item.symbol.replace(/USDT|USDC/, ''), quote: 'USDT' };
+
+      // Cached timeframe changes
+      const k = klinesCache[item.symbol] || {};
+
+      list.push({
+        symbol: item.symbol,
+        base: meta.base,
+        quote: meta.quote,
+        lastPrice,
+        priceChangePercent,
+        quoteVolume,
+        volume,
+        highPrice,
+        lowPrice,
+        tf_10m: k.tf_10m ?? null,
+        tf_1h: k.tf_1h ?? null,
+        tf_4h: k.tf_4h ?? null,
+        tf_12h: k.tf_12h ?? null,
+        tf_24h: priceChangePercent,
+        tf_7d: k.tf_7d ?? null,
+        tf_14d: k.tf_14d ?? null,
+        tf_30d: k.tf_30d ?? null,
+        scanned: !!k.scannedAt
+      });
+    });
+
+    rawTickers = list;
+    updateSummaryCards();
+    renderTable();
+  }
+
+  // ─── WEBSOCKET FOR REAL-TIME TICKS ───────────────────────────────────────────
+  function startWebSocket() {
+    try {
+      if (ws) ws.close();
+      ws = new WebSocket('wss://fstream.binance.com/ws/!ticker@arr');
+
+      ws.onopen = () => {
+        document.getElementById('connection-status').textContent = 'Live WS Stream';
+        document.getElementById('live-indicator').classList.remove('paused');
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const items = JSON.parse(event.data);
+          if (!Array.isArray(items)) return;
+
+          let updatedAny = false;
+          const tickerMap = new Map();
+          rawTickers.forEach(t => tickerMap.set(t.symbol, t));
+
+          items.forEach(item => {
+            const sym = item.s;
+            if (tickerMap.has(sym)) {
+              const t = tickerMap.get(sym);
+              t.lastPrice = parseFloat(item.c) || t.lastPrice;
+              t.priceChangePercent = parseFloat(item.P) || t.priceChangePercent;
+              t.tf_24h = t.priceChangePercent;
+              t.quoteVolume = parseFloat(item.q) || t.quoteVolume;
+              t.highPrice = parseFloat(item.h) || t.highPrice;
+              t.lowPrice = parseFloat(item.l) || t.lowPrice;
+              updatedAny = true;
+            }
+          });
+
+          if (updatedAny) {
+            updateSummaryCards();
+            updateVisiblePricesOnly();
+          }
+        } catch (err) {
+          console.warn('WS parse error:', err);
+        }
+      };
+
+      ws.onerror = (err) => {
+        console.warn('WS error, using REST polling fallback', err);
+        document.getElementById('connection-status').textContent = 'REST Polling';
+      };
+
+      ws.onclose = () => {
+        document.getElementById('connection-status').textContent = 'Reconnecting WS...';
+        setTimeout(startWebSocket, 5000);
+      };
+    } catch (e) {
+      console.warn('WS failed to init:', e);
+    }
+  }
+
+  function startPollingFallback() {
+    if (pollInterval) clearInterval(pollInterval);
+    pollInterval = setInterval(fetch24hTickers, 30000); // 30s backup poll
+  }
+
+  // ─── SUMMARY CARDS ───────────────────────────────────────────────────────────
+  function updateSummaryCards() {
+    if (!rawTickers.length) return;
+
+    let pumpCount = 0;
+    let dumpCount = 0;
+    let superPumpCount = 0;
+    let superDumpCount = 0;
+    let totalVol = 0;
+
+    let topGainer = rawTickers[0];
+    let topLoser = rawTickers[0];
+
+    rawTickers.forEach(t => {
+      const p = t.priceChangePercent;
+      totalVol += t.quoteVolume;
+      if (p > 5) pumpCount++;
+      if (p > 15) superPumpCount++;
+      if (p < -5) dumpCount++;
+      if (p < -15) superDumpCount++;
+
+      if (p > topGainer.priceChangePercent) topGainer = t;
+      if (p < topLoser.priceChangePercent) topLoser = t;
+    });
+
+    document.getElementById('stat-pumps').textContent = pumpCount;
+    document.getElementById('stat-dumps').textContent = dumpCount;
+    document.getElementById('stat-super-pumps').textContent = `${superPumpCount} surging > 15%`;
+    document.getElementById('stat-super-dumps').textContent = `${superDumpCount} crashing > 15%`;
+
+    if (topGainer) {
+      document.getElementById('stat-top-gainer').textContent = `+${topGainer.priceChangePercent.toFixed(2)}%`;
+      document.getElementById('stat-top-gainer-sym').textContent = `${topGainer.symbol} ($${topGainer.lastPrice.toLocaleString()})`;
+    }
+    if (topLoser) {
+      document.getElementById('stat-top-loser').textContent = `${topLoser.priceChangePercent.toFixed(2)}%`;
+      document.getElementById('stat-top-loser-sym').textContent = `${topLoser.symbol} ($${topLoser.lastPrice.toLocaleString()})`;
+    }
+    document.getElementById('stat-total-vol').textContent = formatVol(totalVol);
+  }
+
+  // ─── PUMP & DUMP STATUS / SIGNAL ─────────────────────────────────────────────
+  function getSignal(coin) {
+    const p24 = coin.priceChangePercent;
+    const p1h = coin.tf_1h;
+    const p10m = coin.tf_10m;
+
+    // Super Pump
+    if (p24 >= 15 || (p1h !== null && p1h >= 5) || (p10m !== null && p10m >= 3)) {
+      return { text: '🚀 MEGA PUMP', cls: 'badge-super-pump', type: 'pump', score: 100 };
+    }
+    // Moderate Pump
+    if (p24 >= 5 || (p1h !== null && p1h >= 2)) {
+      return { text: '📈 Pumping', cls: 'badge-pump', type: 'pump', score: 50 };
+    }
+    // Super Dump
+    if (p24 <= -15 || (p1h !== null && p1h <= -5) || (p10m !== null && p10m <= -3)) {
+      return { text: '💥 HARD DUMP', cls: 'badge-super-dump', type: 'dump', score: -100 };
+    }
+    // Moderate Dump
+    if (p24 <= -5 || (p1h !== null && p1h <= -2)) {
+      return { text: '📉 Dumping', cls: 'badge-dump', type: 'dump', score: -50 };
+    }
+    // Neutral
+    if (p24 > 0) return { text: '🟢 Slight Up', cls: 'badge-neutral', type: 'neutral', score: 10 };
+    if (p24 < 0) return { text: '🔻 Slight Down', cls: 'badge-neutral', type: 'neutral', score: -10 };
+    return { text: '➡️ Flat', cls: 'badge-neutral', type: 'neutral', score: 0 };
+  }
+
+  // ─── FILTER & SORT ───────────────────────────────────────────────────────────
+  function getFilteredAndSortedCoins() {
+    let list = [...rawTickers];
+
+    // Search query
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      list = list.filter(c => c.symbol.toLowerCase().includes(q) || c.base.toLowerCase().includes(q));
+    }
+
+    // Secondary Filter
+    if (activeFilter === 'pump') {
+      list = list.filter(c => c.priceChangePercent > 4 || (c.tf_1h !== null && c.tf_1h > 1.5));
+    } else if (activeFilter === 'dump') {
+      list = list.filter(c => c.priceChangePercent < -4 || (c.tf_1h !== null && c.tf_1h < -1.5));
+    } else if (activeFilter === 'highvol') {
+      list = list.filter(c => c.quoteVolume >= 100000000); // $100M+
+    } else if (activeFilter === 'usdt') {
+      list = list.filter(c => c.quote === 'USDT');
+    } else if (activeFilter === 'usdc') {
+      list = list.filter(c => c.quote === 'USDC');
+    }
+
+    // Sort
+    const key = activeSortKey;
+    const isDesc = activeSortDir === 'desc';
+
+    list.sort((a, b) => {
+      let valA = a[key];
+      let valB = b[key];
+
+      if (key === 'signalScore') {
+        valA = getSignal(a).score;
+        valB = getSignal(b).score;
+      }
+
+      // Handle nulls in sorting
+      if (valA === null || valA === undefined) return 1;
+      if (valB === null || valB === undefined) return -1;
+
+      if (typeof valA === 'string') {
+        return isDesc ? valB.localeCompare(valA) : valA.localeCompare(valB);
+      }
+      return isDesc ? valB - valA : valA - valB;
+    });
+
+    return list;
+  }
+
+  // ─── RENDER TABLE ────────────────────────────────────────────────────────────
+  function renderTable() {
+    const list = getFilteredAndSortedCoins();
+    const totalCount = list.length;
+    const maxPage = Math.max(1, Math.ceil(totalCount / pageSize));
+    if (currentPage > maxPage) currentPage = maxPage;
+
+    const startIdx = (currentPage - 1) * pageSize;
+    const pageItems = list.slice(startIdx, startIdx + pageSize);
+
+    // Update pagination readout
+    document.getElementById('pagination-info').textContent =
+      `Showing ${totalCount === 0 ? 0 : startIdx + 1}–${Math.min(startIdx + pageSize, totalCount)} of ${totalCount} contracts`;
+    document.getElementById('current-page-display').textContent = `Page ${currentPage} of ${maxPage}`;
+    document.getElementById('prev-page-btn').disabled = currentPage <= 1;
+    document.getElementById('next-page-btn').disabled = currentPage >= maxPage;
+
+    const tbody = document.getElementById('table-body');
+    if (!pageItems.length) {
+      tbody.innerHTML = `
+        <tr><td colspan="15" class="text-center py-16 text-[var(--muted-foreground)]">
+          No contracts match your search or filter criteria.
+        </td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = pageItems.map((coin, index) => {
+      const globalRank = startIdx + index + 1;
+      const sig = getSignal(coin);
+      const rowBg = sig.type === 'pump' ? 'gradient-pump' : sig.type === 'dump' ? 'gradient-dump' : '';
+
+      return `
+        <tr class="coin-row ${rowBg} border-b border-[var(--border)] text-xs" data-sym="${coin.symbol}">
+          <td class="py-2.5 px-3 text-[var(--muted-foreground)] font-mono text-[11px]">${globalRank}</td>
+          <td class="py-2.5 px-3">
+            <div class="flex items-center gap-2">
+              <div class="w-6 h-6 rounded-md bg-amber-500/15 text-amber-500 flex items-center justify-center font-bold text-[10px]">
+                ${coin.base.slice(0, 3)}
+              </div>
+              <div>
+                <div class="font-bold text-[var(--foreground)] flex items-center gap-1">
+                  <span>${coin.symbol}</span>
+                  <span class="text-[9px] px-1 py-0.2 rounded bg-[var(--accent)] text-[var(--muted-foreground)]">PERP</span>
+                </div>
+                <div class="text-[10px] text-[var(--muted-foreground)]">${coin.base}/${coin.quote}</div>
+              </div>
+            </div>
+          </td>
+          <td class="py-2.5 px-3 text-right font-mono font-bold cell-price">${formatPrice(coin.lastPrice)}</td>
+          <td class="py-2.5 px-3 text-right font-mono">${formatPct(coin.tf_10m)}</td>
+          <td class="py-2.5 px-3 text-right font-mono">${formatPct(coin.tf_1h)}</td>
+          <td class="py-2.5 px-3 text-right font-mono">${formatPct(coin.tf_4h)}</td>
+          <td class="py-2.5 px-3 text-right font-mono">${formatPct(coin.tf_12h)}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-bold">${formatPct(coin.priceChangePercent)}</td>
+          <td class="py-2.5 px-3 text-right font-mono">${formatPct(coin.tf_7d)}</td>
+          <td class="py-2.5 px-3 text-right font-mono">${formatPct(coin.tf_14d)}</td>
+          <td class="py-2.5 px-3 text-right font-mono">${formatPct(coin.tf_30d)}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-[var(--muted-foreground)]">${formatVol(coin.quoteVolume)}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-[11px] text-[var(--muted-foreground)]">
+            <div>H: ${formatPrice(coin.highPrice)}</div>
+            <div class="text-[10px]">L: ${formatPrice(coin.lowPrice)}</div>
+          </td>
+          <td class="py-2.5 px-3 text-center">
+            <span class="inline-block px-2 py-0.5 rounded text-[10px] ${sig.cls}">${sig.text}</span>
+          </td>
+          <td class="py-2.5 px-3 text-center">
+            <a href="https://www.binance.com/en/futures/${coin.symbol}" target="_blank" rel="noopener"
+               class="inline-block px-2 py-1 rounded bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 text-[11px] font-semibold transition"
+               title="Trade ${coin.symbol} on Binance Futures">
+              Trade ↗
+            </a>
+          </td>
+        </tr>`;
+    }).join('');
+
+    // Automatically trigger scanner for visible page
+    triggerScannerForVisible();
+  }
+
+  // Fast live update for prices without re-rendering the whole DOM
+  function updateVisiblePricesOnly() {
+    const rows = document.querySelectorAll('#table-body tr[data-sym]');
+    const tickerMap = new Map();
+    rawTickers.forEach(t => tickerMap.set(t.symbol, t));
+
+    rows.forEach(row => {
+      const sym = row.getAttribute('data-sym');
+      const t = tickerMap.get(sym);
+      if (t) {
+        const priceCell = row.querySelector('.cell-price');
+        if (priceCell) priceCell.textContent = formatPrice(t.lastPrice);
+      }
+    });
+  }
+
+  // ─── FORMATTERS ──────────────────────────────────────────────────────────────
+  function formatPrice(v) {
+    if (v === null || v === undefined) return '—';
+    if (v >= 1000) return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (v >= 1) return '$' + v.toFixed(4);
+    if (v >= 0.0001) return '$' + v.toFixed(6);
+    return '$' + v.toFixed(8);
+  }
+
+  function formatPct(v) {
+    if (v === null || v === undefined) return '<span class="loading-shimmer" title="Scanning timeframe..."></span>';
+    const num = parseFloat(v);
+    const cls = num > 0 ? 'pump font-semibold' : num < 0 ? 'dump font-semibold' : 'neutral';
+    const arrow = num > 0 ? '▲ +' : num < 0 ? '▼ ' : '';
+    return `<span class="${cls}">${arrow}${num.toFixed(2)}%</span>`;
+  }
+
+  function formatVol(v) {
+    if (!v) return '—';
+    if (v >= 1e9) return '$' + (v / 1e9).toFixed(2) + 'B';
+    if (v >= 1e6) return '$' + (v / 1e6).toFixed(2) + 'M';
+    if (v >= 1e3) return '$' + (v / 1e3).toFixed(2) + 'K';
+    return '$' + v.toFixed(2);
+  }
+
+  // ─── MULTI-TIMEFRAME KLINE SCANNER ENGINE ─────────────────────────────────────
+  // Computes 10m, 1h, 4h, 12h from 5m klines, and 7d, 14d, 30d from 1d klines.
+  function triggerScannerForVisible() {
+    const rows = document.querySelectorAll('#table-body tr[data-sym]');
+    const visibleSymbols = Array.from(rows).map(r => r.getAttribute('data-sym')).filter(Boolean);
+
+    // Also prioritize top 10 gainers and losers
+    const topMovers = [...rawTickers].sort((a,b) => b.priceChangePercent - a.priceChangePercent).slice(0, 10).map(c => c.symbol)
+      .concat([...rawTickers].sort((a,b) => a.priceChangePercent - b.priceChangePercent).slice(0, 10).map(c => c.symbol));
+
+    const needed = Array.from(new Set([...visibleSymbols, ...topMovers]))
+      .filter(sym => !klinesCache[sym] || (Date.now() - klinesCache[sym].scannedAt > 180000)); // Refresh if > 3min
+
+    if (!needed.length) return;
+
+    scanQueue.push(...needed.filter(s => !scanQueue.includes(s)));
+    totalToScan = scanQueue.length;
+    scannedCount = 0;
+    if (!isScanning) processScanQueue();
+  }
+
+  async function processScanQueue() {
+    if (isScanning || scanQueue.length === 0) return;
+    isScanning = true;
+
+    const concurrency = 4; // Friendly with Binance limits
+    document.getElementById('scanner-status').textContent = `Scanning: ${scanQueue.length} queued`;
+
+    while (scanQueue.length > 0) {
+      const batch = scanQueue.splice(0, concurrency);
+      await Promise.all(batch.map(sym => scanSymbolKlines(sym)));
+      scannedCount += batch.length;
+
+      const pct = Math.min(100, Math.round((scannedCount / (scannedCount + scanQueue.length)) * 100));
+      document.getElementById('scanner-progress-bar').style.width = pct + '%';
+      document.getElementById('scanner-status').textContent = `Scanning: ${scanQueue.length} left`;
+
+      // Polite throttle between batches
+      await new Promise(r => setTimeout(r, 200));
+    }
+
+    isScanning = false;
+    document.getElementById('scanner-status').textContent = 'Scanner: Up to date';
+    document.getElementById('scanner-progress-bar').style.width = '100%';
+  }
+
+  async function scanSymbolKlines(sym) {
+    try {
+      // 1. Fetch 5m klines (limit=288 covers full 24h in 5m intervals)
+      // 2 periods = 10m, 12 periods = 1h, 48 periods = 4h, 144 periods = 12h
+      const p5m = fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${sym}&interval=5m&limit=288`)
+        .then(r => r.ok ? r.json() : null)
+        .catch(() => null);
+
+      // 2. Fetch 1d klines (limit=31 covers 30 days)
+      const p1d = fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${sym}&interval=1d&limit=31`)
+        .then(r => r.ok ? r.json() : null)
+        .catch(() => null);
+
+      const [k5m, k1d] = await Promise.all([p5m, p1d]);
+
+      let tf_10m = null, tf_1h = null, tf_4h = null, tf_12h = null;
+      let tf_7d = null, tf_14d = null, tf_30d = null;
+
+      if (k5m && k5m.length >= 3) {
+        const currentPrice = parseFloat(k5m[k5m.length - 1][4]); // current close
+        const len = k5m.length;
+
+        // 10m = 2 full 5m candles back
+        const c10m = parseFloat(k5m[Math.max(0, len - 3)][4]);
+        if (c10m > 0) tf_10m = ((currentPrice - c10m) / c10m) * 100;
+
+        // 1h = 12 full 5m candles back
+        if (len >= 13) {
+          const c1h = parseFloat(k5m[len - 13][4]);
+          if (c1h > 0) tf_1h = ((currentPrice - c1h) / c1h) * 100;
+        }
+
+        // 4h = 48 full 5m candles back
+        if (len >= 49) {
+          const c4h = parseFloat(k5m[len - 49][4]);
+          if (c4h > 0) tf_4h = ((currentPrice - c4h) / c4h) * 100;
+        }
+
+        // 12h = 144 full 5m candles back
+        if (len >= 145) {
+          const c12h = parseFloat(k5m[len - 145][4]);
+          if (c12h > 0) tf_12h = ((currentPrice - c12h) / c12h) * 100;
+        }
+      }
+
+      if (k1d && k1d.length >= 2) {
+        const currentDailyPrice = parseFloat(k1d[k1d.length - 1][4]);
+        const dLen = k1d.length;
+
+        // 7d = 7 days back
+        if (dLen >= 8) {
+          const c7d = parseFloat(k1d[dLen - 8][4]);
+          if (c7d > 0) tf_7d = ((currentDailyPrice - c7d) / c7d) * 100;
+        }
+
+        // 14d = 14 days back
+        if (dLen >= 15) {
+          const c14d = parseFloat(k1d[dLen - 15][4]);
+          if (c14d > 0) tf_14d = ((currentDailyPrice - c14d) / c14d) * 100;
+        }
+
+        // 30d = 30 days back
+        const c30d = parseFloat(k1d[0][4]);
+        if (c30d > 0) tf_30d = ((currentDailyPrice - c30d) / c30d) * 100;
+      }
+
+      klinesCache[sym] = {
+        tf_10m, tf_1h, tf_4h, tf_12h, tf_7d, tf_14d, tf_30d,
+        scannedAt: Date.now()
+      };
+
+      // Sync into rawTickers entry
+      const coin = rawTickers.find(c => c.symbol === sym);
+      if (coin) {
+        coin.tf_10m = tf_10m;
+        coin.tf_1h = tf_1h;
+        coin.tf_4h = tf_4h;
+        coin.tf_12h = tf_12h;
+        coin.tf_7d = tf_7d;
+        coin.tf_14d = tf_14d;
+        coin.tf_30d = tf_30d;
+        coin.scanned = true;
+
+        // Update single row if visible in DOM
+        updateRowInDOM(coin);
+      }
+    } catch (e) {
+      console.warn('Kline scan err for', sym, e);
+    }
+  }
+
+  function updateRowInDOM(coin) {
+    const row = document.querySelector(`#table-body tr[data-sym="${coin.symbol}"]`);
+    if (!row) return;
+
+    const cells = row.querySelectorAll('td');
+    if (cells.length >= 15) {
+      cells[3].innerHTML = formatPct(coin.tf_10m);
+      cells[4].innerHTML = formatPct(coin.tf_1h);
+      cells[5].innerHTML = formatPct(coin.tf_4h);
+      cells[6].innerHTML = formatPct(coin.tf_12h);
+      cells[8].innerHTML = formatPct(coin.tf_7d);
+      cells[9].innerHTML = formatPct(coin.tf_14d);
+      cells[10].innerHTML = formatPct(coin.tf_30d);
+
+      const sig = getSignal(coin);
+      cells[13].innerHTML = `<span class="inline-block px-2 py-0.5 rounded text-[10px] ${sig.cls}">${sig.text}</span>`;
+    }
+  }
+
+  // ─── EVENT LISTENERS ─────────────────────────────────────────────────────────
+  function setupEventListeners() {
+    // Timeframe selector buttons
+    document.querySelectorAll('[data-tf]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-tf]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeTf = btn.dataset.tf;
+
+        // Auto-sort by this timeframe
+        const tfMap = {
+          '10m': 'tf_10m',
+          '1h': 'tf_1h',
+          '4h': 'tf_4h',
+          '12h': 'tf_12h',
+          '24h': 'priceChangePercent',
+          '7d': 'tf_7d',
+          '14d': 'tf_14d',
+          '30d': 'tf_30d'
+        };
+        activeSortKey = tfMap[activeTf] || 'priceChangePercent';
+        activeSortDir = 'desc';
+        updateSortIcons();
+        renderTable();
+      });
+    });
+
+    // Secondary filters
+    document.querySelectorAll('[data-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = btn.dataset.filter;
+        currentPage = 1;
+        renderTable();
+      });
+    });
+
+    // Sort column headers
+    document.querySelectorAll('[data-sort]').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        if (activeSortKey === key) {
+          activeSortDir = activeSortDir === 'desc' ? 'asc' : 'desc';
+        } else {
+          activeSortKey = key;
+          activeSortDir = 'desc';
+        }
+        updateSortIcons();
+        renderTable();
+      });
+    });
+
+    // Search input
+    document.getElementById('search-box').addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim();
+      currentPage = 1;
+      renderTable();
+    });
+
+    // Page size
+    document.getElementById('page-size-sel').addEventListener('change', (e) => {
+      pageSize = parseInt(e.target.value);
+      currentPage = 1;
+      renderTable();
+    });
+
+    // Pagination
+    document.getElementById('prev-page-btn').addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderTable();
+      }
+    });
+    document.getElementById('next-page-btn').addEventListener('click', () => {
+      currentPage++;
+      renderTable();
+    });
+
+    // Scan Now button
+    document.getElementById('scan-now-btn').addEventListener('click', () => {
+      triggerScannerForVisible();
+    });
+
+    // Refresh button
+    document.getElementById('refresh-btn').addEventListener('click', () => {
+      fetch24hTickers();
+      triggerScannerForVisible();
+    });
+  }
+
+  function updateSortIcons() {
+    document.querySelectorAll('.sort-icon').forEach(icon => {
+      icon.className = 'sort-icon';
+    });
+    const activeIcon = document.getElementById('sort-' + activeSortKey);
+    if (activeIcon) {
+      activeIcon.className = `sort-icon ${activeSortDir}`;
+    }
+  }
+
+  // Run on start
+  init();
+</script>
+</body>
+</html>

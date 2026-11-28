@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apex US Options Engine</title>
+    <style>
+        :root {
+            --bg-color: #0f1115;
+            --panel-bg: rgba(255, 255, 255, 0.03);
+            --text-main: #ffffff;
+            --text-muted: #8b92a5;
+            --accent-call: #00ff88;
+            --accent-put: #ff3366;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --font-family: 'Inter', -apple-system, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-family);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-image: radial-gradient(circle at 50% 0%, rgba(20, 25, 40, 1) 0%, rgba(15, 17, 21, 1) 100%);
+        }
+
+        header {
+            padding: 2rem;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(15, 17, 21, 0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(90deg, #fff, #8b92a5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            flex: 1;
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 2rem;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(20px);
+        }
+
+        .panel h2 {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .market-list {
+            list-style: none;
+        }
+
+        .market-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .market-item:last-child {
+            border-bottom: none;
+        }
+
+        .ticker {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .price-box {
+            text-align: right;
+        }
+
+        .price-inr {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .change {
+            font-size: 0.85rem;
+        }
+
+        .change.positive { color: var(--accent-call); }
+        .change.negative { color: var(--accent-put); }
+
+        .alerts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .alert-card {
+            background: linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .alert-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(255,255,255,0.2);
+        }
+
+        .alert-card.CALL {
+            border-top: 3px solid var(--accent-call);
+        }
+
+        .alert-card.PUT {
+            border-top: 3px solid var(--accent-put);
+        }
+
+        .alert-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .alert-ticker {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .alert-type {
+            font-weight: 800;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+        }
+
+        .CALL .alert-type {
+            background: rgba(0, 255, 136, 0.1);
+            color: var(--accent-call);
+        }
+
+        .PUT .alert-type {
+            background: rgba(255, 51, 102, 0.1);
+            color: var(--accent-put);
+        }
+
+        .alert-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .detail-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+
+        .detail-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .action-button {
+            width: 100%;
+            padding: 0.8rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            font-family: var(--font-family);
+        }
+
+        .CALL .action-button {
+            background: var(--accent-call);
+            color: #000;
+        }
+
+        .PUT .action-button {
+            background: var(--accent-put);
+            color: #fff;
+        }
+
+        .action-button:hover {
+            opacity: 0.9;
+        }
+
+        .no-alerts {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-muted);
+            background: var(--panel-bg);
+            border-radius: 12px;
+            border: 1px dashed var(--border-color);
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Apex Options Engine</h1>
+        <div class="subtitle">Mega-Cap Tech Gamma Squeeze Detector</div>
+    </header>
+
+    <div class="container">
+        <aside class="panel">
+            <h2>Market Overview (INR)</h2>
+            <ul class="market-list" id="marketList">
+                <!-- Market items injected here -->
+                <li style="color: #8b92a5; font-size: 0.9rem; text-align: center;">Loading data from Wall Street...</li>
+            </ul>
+        </aside>
+
+        <main>
+            <div class="panel">
+                <h2>Active 1DTE Options Alerts</h2>
+                <div class="alerts-grid" id="alertsGrid">
+                    <!-- Alerts injected here -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const formatINR = (num) => {
+            return new Intl.NumberFormat('en-IN', {
+                style: 'currency',
+                currency: 'INR',
+                minimumFractionDigits: 2
+            }).format(num);
+        };
+
+        async function fetchMarketData() {
+            try {
+                const response = await fetch('http://localhost:5000/api/market');
+                const data = await response.json();
+                
+                const list = document.getElementById('marketList');
+                list.innerHTML = '';
+                
+                for (const [sym, info] of Object.entries(data)) {
+                    const li = document.createElement('li');
+                    li.className = 'market-item';
+                    
+                    const changeClass = info.change >= 0 ? 'positive' : 'negative';
+                    const changeSign = info.change >= 0 ? '+' : '';
+                    
+                    li.innerHTML = `
+                        <div class="ticker">${sym}</div>
+                        <div class="price-box">
+                            <div class="price-inr">${formatINR(info.price_inr)}</div>
+                            <div class="change ${changeClass}">${changeSign}${info.change}%</div>
+                        </div>
+                    `;
+                    list.appendChild(li);
+                }
+            } catch (error) {
+                console.error("Error fetching market data:", error);
+            }
+        }
+
+        async function fetchAlerts() {
+            try {
+                const response = await fetch('http://localhost:5000/api/alerts');
+                const alerts = await response.json();
+                
+                const grid = document.getElementById('alertsGrid');
+                
+                if (alerts.length === 0) {
+                    grid.innerHTML = `
+                        <div class="no-alerts">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 1rem; opacity: 0.5;">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                            </svg>
+                            <h3>Awaiting Squeeze Confluence</h3>
+                            <p style="margin-top: 0.5rem; font-size: 0.9rem;">The engine is scanning for extreme Adaptive Range exhaustion.</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                grid.innerHTML = '';
+                
+                alerts.forEach(alert => {
+                    const card = document.createElement('div');
+                    card.className = `alert-card ${alert.type}`;
+                    
+                    card.innerHTML = `
+                        <div class="alert-header">
+                            <div class="alert-ticker">${alert.symbol}</div>
+                            <div class="alert-type">${alert.type} ALERT</div>
+                        </div>
+                        <div class="alert-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Target Strike</span>
+                                <span class="detail-value">$${alert.strike}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Est. Premium</span>
+                                <span class="detail-value">${formatINR(alert.premium_inr)}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Expiry</span>
+                                <span class="detail-value">${alert.expiry}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Confidence</span>
+                                <span class="detail-value" style="color: ${alert.confidence === 'HIGH' ? '#00ff88' : '#fff'}">${alert.confidence}</span>
+                            </div>
+                        </div>
+                        <button class="action-button">Execute Trade</button>
+                    `;
+                    grid.appendChild(card);
+                });
+            } catch (error) {
+                console.error("Error fetching alerts:", error);
+            }
+        }
+
+        // Initial fetch
+        fetchMarketData();
+        fetchAlerts();
+
+        // Update loop
+        setInterval(fetchMarketData, 5000);
+        setInterval(fetchAlerts, 5000);
+
+    </script>
+</body>
+</html>

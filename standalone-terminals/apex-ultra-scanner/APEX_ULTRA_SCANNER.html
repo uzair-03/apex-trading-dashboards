@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APEX ULTRA-SCANNER | Lead-Lag Arbitrage</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0c;
+            --panel: #141417;
+            --accent: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.5);
+            --up: #10b981;
+            --down: #ef4444;
+            --text: #e2e8f0;
+            --text-dim: #94a3b8;
+            --border: #27272a;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Header --- */
+        header {
+            padding: 1rem 2rem;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .logo { font-weight: 800; font-size: 1.5rem; letter-spacing: -1px; display: flex; align-items: center; gap: 0.5rem; }
+        .logo span { color: var(--accent); }
+        .status-badge {
+            background: #1e1e22;
+            padding: 0.4rem 1rem;
+            border-radius: 99px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 1px solid var(--border);
+        }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #4b5563; }
+        .status-dot.active { background: var(--up); box-shadow: 0 0 10px var(--up); animation: pulse 2s infinite; }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        /* --- Main Layout --- */
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 350px 1fr 350px;
+            gap: 1px;
+            background: var(--border);
+            overflow: hidden;
+        }
+
+        .sidebar { background: var(--panel); padding: 1.5rem; display: flex; flex-direction: column; gap: 2rem; }
+        .center-view { background: var(--bg); display: flex; flex-direction: column; padding: 1.5rem; gap: 1.5rem; overflow-y: auto; }
+        .right-bar { background: var(--panel); display: flex; flex-direction: column; overflow: hidden; }
+
+        /* --- Controls --- */
+        .control-group { display: flex; flex-direction: column; gap: 0.75rem; }
+        .control-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--text-dim); letter-spacing: 0.05em; }
+        
+        select, input[type="range"] {
+            width: 100%;
+            background: #1e1e22;
+            border: 1px solid var(--border);
+            padding: 0.6rem;
+            color: var(--text);
+            border-radius: 6px;
+            font-family: inherit;
+            outline: none;
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #1e1e22;
+            padding: 0.6rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+        }
+        .toggle-switch {
+            width: 40px;
+            height: 20px;
+            background: #3f3f46;
+            border-radius: 99px;
+            position: relative;
+            transition: 0.3s;
+        }
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+        .toggle-container.active .toggle-switch { background: var(--accent); }
+        .toggle-container.active .toggle-switch::after { left: 22px; }
+
+        .btn-main {
+            width: 100%;
+            padding: 1rem;
+            border-radius: 8px;
+            border: none;
+            background: var(--accent);
+            color: white;
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px 14px var(--accent-glow);
+        }
+        .btn-main:hover { transform: translateY(-1px); box-shadow: 0 6px 20px var(--accent-glow); }
+        .btn-main:active { transform: translateY(0); }
+        .btn-main.stop { background: var(--down); box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4); }
+
+        /* --- Price Cards --- */
+        .price-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .price-card {
+            background: var(--panel);
+            padding: 1.25rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .coin-name { font-size: 0.75rem; font-weight: 700; color: var(--text-dim); }
+        .coin-price { font-family: 'JetBrains Mono', monospace; font-size: 1.5rem; font-weight: 700; }
+        .coin-change { font-size: 0.875rem; font-weight: 600; }
+
+        /* --- Signal Display --- */
+        .signal-panel {
+            background: var(--panel);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            border: 2px solid var(--border);
+            transition: 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .signal-panel.flash-up { border-color: var(--up); background: rgba(16, 185, 129, 0.05); }
+        .signal-panel.flash-down { border-color: var(--down); background: rgba(239, 68, 68, 0.05); }
+        
+        .signal-title { font-size: 0.75rem; font-weight: 800; color: var(--text-dim); text-transform: uppercase; margin-bottom: 1rem; }
+        .signal-text { font-size: 3.5rem; font-weight: 800; margin-bottom: 0.5rem; }
+        .signal-meta { font-size: 0.875rem; color: var(--text-dim); }
+
+        /* --- Stats --- */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+        .stat-item { background: var(--panel); padding: 1rem; display: flex; flex-direction: column; gap: 0.25rem; }
+        .stat-val { font-size: 1.25rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+        .stat-lbl { font-size: 0.65rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; }
+
+        /* --- Ledger --- */
+        .ledger-header { padding: 1rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .ledger-list { flex: 1; overflow-y: auto; padding: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem; }
+        .trade-item {
+            background: #1e1e22;
+            padding: 0.75rem;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            border: 1px solid transparent;
+        }
+        .trade-item.win { border-color: rgba(16, 185, 129, 0.2); background: rgba(16, 185, 129, 0.05); }
+        .trade-item.loss { border-color: rgba(239, 68, 68, 0.2); background: rgba(239, 68, 68, 0.05); }
+        .trade-dir { font-weight: 800; }
+        .dir-up { color: var(--up); }
+        .dir-down { color: var(--down); }
+        .trade-pnl { font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+
+        /* --- Utils --- */
+        .up { color: var(--up); }
+        .down { color: var(--down); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">APEX <span>ULTRA-SCANNER</span></div>
+        <div class="status-badge">
+            <div id="statusDot" class="status-dot"></div>
+            <span id="statusText">SYSTEM STANDBY</span>
+        </div>
+    </header>
+
+    <main>
+        <!-- Sidebar: Configuration -->
+        <div class="sidebar">
+            <div class="control-group">
+                <label class="control-label">Analysis Timeframe</label>
+                <select id="timeframe">
+                    <option value="15">15 Seconds</option>
+                    <option value="30" selected>30 Seconds</option>
+                    <option value="60">1 Minute</option>
+                    <option value="180">3 Minutes</option>
+                    <option value="300">5 Minutes</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Inverse Mode (Fade Spikes)</label>
+                <div id="inverseToggle" class="toggle-container active" onclick="toggleInverse()">
+                    <span id="inverseLabel" style="font-size: 0.8rem; font-weight: 600;">ACTIVE</span>
+                    <div class="toggle-switch"></div>
+                </div>
+                <p style="font-size: 0.65rem; color: var(--text-dim);">Fading 30s spikes is historically ~60% accurate.</p>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Signal Sensitivity</label>
+                <input type="range" id="sensitivity" min="0.1" max="3.0" step="0.1" value="1.0">
+                <div style="display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--text-dim);">
+                    <span>AGGRESSIVE (Many Trades)</span>
+                    <span>SNIPER (Few Trades)</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Bankroll Management</label>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-lbl">Balance</span>
+                        <span id="balance" class="stat-val">$1000.00</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-lbl">Risk %</span>
+                        <span class="stat-val">10%</span>
+                    </div>
+                </div>
+            </div>
+
+            <button id="mainBtn" class="btn-main" onclick="startSystem()">Start Scanning</button>
+        </div>
+
+        <!-- Center: Live Data & Signals -->
+        <div class="center-view">
+            <div class="price-grid">
+                <div class="price-card">
+                    <span class="coin-name">BTC/USDT (LEADER)</span>
+                    <span id="btcPrice" class="coin-price">Loading...</span>
+                    <span id="btcChange" class="coin-change">0.00%</span>
+                </div>
+                <div class="price-card">
+                    <span class="coin-name">XRP/USDT (LAGGER)</span>
+                    <span id="xrpPrice" class="coin-price">Loading...</span>
+                    <span id="xrpChange" class="coin-change">0.00%</span>
+                </div>
+            </div>
+
+            <div id="signalPanel" class="signal-panel">
+                <div class="signal-title">Market Analysis Status</div>
+                <div id="signalText" class="signal-text" style="color: var(--text-dim); font-size: 1.5rem;">WAITING FOR TRIGGER</div>
+                <div id="signalMeta" class="signal-meta">Monitoring live order flow for Lead-Lag anomalies...</div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Performance Analytics</label>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-lbl">Total Trades</span>
+                        <span id="statTrades" class="stat-val">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-lbl">Win Rate</span>
+                        <span id="statWinRate" class="stat-val">--%</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-lbl">Total ROI</span>
+                        <span id="statRoi" class="stat-val">0.00%</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-lbl">Profit</span>
+                        <span id="statProfit" class="stat-val" style="color: var(--up);">$0.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Trade Ledger -->
+        <div class="right-bar">
+            <div class="ledger-header">
+                <span class="control-label" style="margin: 0;">Live Ledger</span>
+                <span id="tradeCount" style="font-size: 0.7rem; font-weight: 800; color: var(--accent);">0 TRADES</span>
+            </div>
+            <div id="ledgerList" class="ledger-list">
+                <!-- Trades populate here -->
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- State Management ---
+        let isActive = false;
+        let isInverse = true;
+        let balance = 1000.00;
+        let startingBalance = 1000.00;
+        let wins = 0;
+        let losses = 0;
+        let totalTrades = 0;
+        
+        const PAYOUT = 0.75;
+        const RISK_PC = 0.10;
+
+        let btcPrice = 0;
+        let xrpPrice = 0;
+        let btcHistory = [];
+        let xrpHistory = [];
+        
+        let lastSignalTime = 0;
+
+        // --- WebSocket Integration ---
+        const ws = new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@trade/xrpusdt@trade');
+        
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            const symbol = data.s;
+            const price = parseFloat(data.p);
+
+            if (symbol === 'BTCUSDT') {
+                updatePrice('btc', price);
+            } else if (symbol === 'XRPUSDT') {
+                updatePrice('xrp', price);
+            }
+        };
+
+        function updatePrice(coin, price) {
+            const el = document.getElementById(coin + 'Price');
+            const oldPrice = parseFloat(el.innerText);
+            
+            el.innerText = price.toFixed(coin === 'btc' ? 2 : 5);
+            el.className = 'coin-price ' + (price >= oldPrice ? 'up' : 'down');
+            
+            if (coin === 'btc') btcPrice = price;
+            else xrpPrice = price;
+
+            // Maintain minute history for momentum
+            const now = Date.now();
+            if (coin === 'btc') {
+                btcHistory.push({ t: now, p: price });
+                if (btcHistory.length > 500) btcHistory.shift();
+            } else {
+                xrpHistory.push({ t: now, p: price });
+                if (xrpHistory.length > 500) xrpHistory.shift();
+            }
+
+            if (isActive) checkLeadLag();
+        }
+
+        // --- Core Engine Logic ---
+        function checkLeadLag() {
+            const timeframe = parseInt(document.getElementById('timeframe').value) * 1000;
+            const now = Date.now();
+
+            // Throttle signals to prevent double-triggering
+            if (now - lastSignalTime < timeframe) return;
+
+            const btcOld = btcHistory.find(h => h.t <= now - timeframe);
+            const xrpOld = xrpHistory.find(h => h.t <= now - timeframe);
+
+            if (!btcOld || !xrpOld) return;
+
+            const btcRet = (btcPrice - btcOld.p) / btcOld.p;
+            const xrpRet = (xrpPrice - xrpOld.p) / xrpOld.p;
+
+            // Sensitivity factor (1.0 = standard 0.05% for BTC)
+            const sensitivity = parseFloat(document.getElementById('sensitivity').value);
+            const btcThreshold = 0.0005 / sensitivity; 
+
+            if (Math.abs(btcRet) > btcThreshold && Math.abs(xrpRet) < Math.abs(btcRet) * 0.4) {
+                // SIGNAL DETECTED
+                lastSignalTime = now;
+                let direction = btcRet > 0 ? 'CALL' : 'PUT';
+                
+                if (isInverse) {
+                    direction = direction === 'CALL' ? 'PUT' : 'CALL';
+                }
+
+                executeTrade(direction, xrpPrice, timeframe);
+            }
+        }
+
+        function executeTrade(direction, entry, duration) {
+            totalTrades++;
+            const amount = balance * RISK_PC;
+            const tradeId = 'T-' + Math.random().toString(36).substr(2, 5).toUpperCase();
+            
+            const tradeEl = document.createElement('div');
+            tradeEl.className = 'trade-item';
+            tradeEl.id = tradeId;
+            tradeEl.innerHTML = `
+                <div>
+                    <span class="trade-dir ${direction === 'CALL' ? 'dir-up' : 'dir-down'}">${direction}</span>
+                    <span style="margin-left: 0.5rem; color: var(--text-dim)">@ ${entry.toFixed(5)}</span>
+                </div>
+                <div class="trade-pnl">PENDING...</div>
+            `;
+            document.getElementById('ledgerList').prepend(tradeEl);
+            document.getElementById('tradeCount').innerText = totalTrades + ' TRADES';
+
+            // Visual Alert
+            const panel = document.getElementById('signalPanel');
+            const txt = document.getElementById('signalText');
+            panel.className = 'signal-panel ' + (direction === 'CALL' ? 'flash-up' : 'flash-down');
+            txt.innerText = direction;
+            txt.style.color = direction === 'CALL' ? 'var(--up)' : 'var(--down)';
+            
+            // Resolve after duration
+            setTimeout(() => {
+                const exitPrice = xrpPrice;
+                let win = false;
+                if (direction === 'CALL' && exitPrice > entry) win = true;
+                if (direction === 'PUT' && exitPrice < entry) win = true;
+
+                if (win) {
+                    wins++;
+                    balance += amount * PAYOUT;
+                    tradeEl.className = 'trade-item win';
+                    tradeEl.querySelector('.trade-pnl').innerText = '+' + (amount * PAYOUT).toFixed(2);
+                    tradeEl.querySelector('.trade-pnl').style.color = 'var(--up)';
+                } else {
+                    losses++;
+                    balance -= amount;
+                    tradeEl.className = 'trade-item loss';
+                    tradeEl.querySelector('.trade-pnl').innerText = '-' + amount.toFixed(2);
+                    tradeEl.querySelector('.trade-pnl').style.color = 'var(--down)';
+                }
+
+                updateAnalytics();
+                panel.className = 'signal-panel';
+                txt.innerText = 'WAITING FOR TRIGGER';
+                txt.style.color = 'var(--text-dim)';
+            }, duration);
+        }
+
+        // --- UI Utils ---
+        function toggleInverse() {
+            isInverse = !isInverse;
+            const container = document.getElementById('inverseToggle');
+            const label = document.getElementById('inverseLabel');
+            if (isInverse) {
+                container.classList.add('active');
+                label.innerText = 'ACTIVE';
+            } else {
+                container.classList.remove('active');
+                label.innerText = 'DISABLED';
+            }
+        }
+
+        function startSystem() {
+            isActive = !isActive;
+            const btn = document.getElementById('mainBtn');
+            const dot = document.getElementById('statusDot');
+            const txt = document.getElementById('statusText');
+
+            if (isActive) {
+                btn.innerText = 'Stop Scanning';
+                btn.classList.add('stop');
+                dot.classList.add('active');
+                txt.innerText = 'ENGINE LIVE';
+                txt.style.color = 'var(--up)';
+            } else {
+                btn.innerText = 'Start Scanning';
+                btn.classList.remove('stop');
+                dot.classList.remove('active');
+                txt.innerText = 'SYSTEM STANDBY';
+                txt.style.color = 'var(--text-dim)';
+            }
+        }
+
+        function updateAnalytics() {
+            const roi = ((balance - startingBalance) / startingBalance) * 100;
+            const wr = (wins / totalTrades) * 100;
+            const profit = balance - startingBalance;
+
+            document.getElementById('balance').innerText = '$' + balance.toFixed(2);
+            document.getElementById('statTrades').innerText = totalTrades;
+            document.getElementById('statWinRate').innerText = wr.toFixed(1) + '%';
+            document.getElementById('statRoi').innerText = roi.toFixed(2) + '%';
+            document.getElementById('statProfit').innerText = (profit >= 0 ? '+' : '') + '$' + profit.toFixed(2);
+            document.getElementById('statProfit').style.color = profit >= 0 ? 'var(--up)' : 'var(--down)';
+        }
+
+    </script>
+</body>
+</html>

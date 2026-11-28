@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APEX OMNI-PREDICTOR | Quantitative Engine</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #030712;
+            --panel: #0b0f19;
+            --accent: #00f2ff;
+            --accent-glow: rgba(0, 242, 255, 0.25);
+            --up: #10b981;
+            --up-glow: rgba(16, 185, 129, 0.25);
+            --down: #ef4444;
+            --down-glow: rgba(239, 68, 68, 0.25);
+            --warning: #f59e0b;
+            --text: #f3f4f6;
+            --text-dim: #9ca3af;
+            --border: rgba(255, 255, 255, 0.08);
+            --glass: rgba(255, 255, 255, 0.02);
+            --glass-hover: rgba(255, 255, 255, 0.05);
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+            background-image: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #030712 100%);
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        /* --- CONTAINER --- */
+        .wrapper {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* --- HEADER --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            padding: 20px 32px;
+            border-radius: 20px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .brand-logo {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), #4f46e5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 24px;
+            color: var(--bg);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .brand-title h1 {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            background: linear-gradient(to right, #ffffff, var(--text-dim));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-title p {
+            font-size: 12px;
+            color: var(--accent);
+            font-family: var(--font-mono);
+            letter-spacing: 2px;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .status-pill {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--up);
+            color: var(--up);
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--up);
+            animation: pulse 1.5s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { opacity: 0.4; box-shadow: 0 0 2px var(--up); }
+            to { opacity: 1; box-shadow: 0 0 10px var(--up); }
+        }
+
+        /* --- DASHBOARD GRID --- */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 360px 1fr 400px;
+            gap: 24px;
+        }
+
+        /* --- SIDE PANELS (LEFT & RIGHT) --- */
+        aside {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .glass-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(8px);
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding-bottom: 12px;
+        }
+
+        .card-header h2 {
+            font-size: 16px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text);
+        }
+
+        .card-header .badge {
+            font-size: 10px;
+            font-family: var(--font-mono);
+            background: rgba(255,255,255,0.05);
+            padding: 2px 8px;
+            border-radius: 4px;
+            color: var(--accent);
+        }
+
+        /* --- CONTROL PANEL SLIDERS --- */
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .slider-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+
+        .slider-name {
+            color: var(--text-dim);
+            font-weight: 500;
+        }
+
+        .slider-val {
+            font-family: var(--font-mono);
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255,255,255,0.1);
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent-glow);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* --- APEX SIGNAL PANEL --- */
+        .signal-display {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px 20px;
+            border-radius: 16px;
+            background: rgba(255,255,255,0.01);
+            border: 1px dashed var(--border);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .signal-indicator {
+            font-size: 48px;
+            font-weight: 900;
+            letter-spacing: -2px;
+            margin-bottom: 8px;
+            text-shadow: 0 0 20px transparent;
+            transition: all 0.3s;
+        }
+
+        .signal-desc {
+            font-size: 13px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Signal state classes */
+        .sig-up {
+            border-color: var(--up);
+            background: rgba(16, 185, 129, 0.05);
+        }
+        .sig-up .signal-indicator {
+            color: var(--up);
+            text-shadow: 0 0 20px var(--up-glow);
+        }
+
+        .sig-down {
+            border-color: var(--down);
+            background: rgba(239, 68, 68, 0.05);
+        }
+        .sig-down .signal-indicator {
+            color: var(--down);
+            text-shadow: 0 0 20px var(--down-glow);
+        }
+
+        .sig-chop {
+            border-color: var(--warning);
+            background: rgba(245, 158, 11, 0.05);
+        }
+        .sig-chop .signal-indicator {
+            color: var(--warning);
+            text-shadow: 0 0 20px rgba(245, 158, 11, 0.25);
+        }
+
+        /* --- STATS GRID --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .stat-item {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+        }
+
+        .stat-lbl {
+            font-size: 11px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .stat-val {
+            font-size: 20px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            color: var(--text);
+        }
+
+        /* --- MAIN SECTION (CENTER) --- */
+        main {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 480px;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* --- INTERMEDIATE VISUALS (SKEW & HURST PLOTS) --- */
+        .sub-charts {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+        }
+
+        .mini-chart-container {
+            height: 200px;
+            width: 100%;
+        }
+
+        /* --- CONVERGENCE CONSOLE --- */
+        .console-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 380px;
+            overflow-y: auto;
+            padding-right: 4px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+        }
+
+        .console-item {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255,255,255,0.03);
+            border-radius: 8px;
+            padding: 10px 14px;
+            line-height: 1.5;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            border-left: 3px solid var(--text-dim);
+        }
+
+        .console-item.caz { border-left-color: var(--accent); }
+        .console-item.adz { border-left-color: var(--warning); }
+
+        .console-item-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 700;
+        }
+
+        .console-step-name {
+            color: var(--text-dim);
+        }
+        .console-item.caz .console-step-name { color: var(--accent); }
+        .console-item.adz .console-step-name { color: var(--warning); }
+
+        .console-coordinate {
+            color: var(--text);
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        /* --- UTILS --- */
+        .btn-action {
+            width: 100%;
+            background: linear-gradient(135deg, var(--accent), #4f46e5);
+            color: var(--bg);
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px var(--accent-glow);
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(0, 242, 255, 0.4);
+        }
+
+        .btn-action:active {
+            transform: translateY(0);
+        }
+
+        .badge-formula {
+            display: inline-block;
+            background: rgba(0, 242, 255, 0.1);
+            color: var(--accent);
+            border: 1px solid rgba(0, 242, 255, 0.2);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-family: var(--font-mono);
+            margin-top: 8px;
+        }
+
+        /* Scrollbar customizing */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <!-- HEADER -->
+        <header>
+            <div class="brand-container">
+                <div class="brand-logo">Ω</div>
+                <div class="brand-title">
+                    <h1>APEX DIRECTIONAL OMNI-PREDICTOR</h1>
+                    <p>IP SYNTHESIS MODULE // ADZ.CAZ.OCA.LOG-LOG</p>
+                </div>
+            </div>
+            
+            <div class="system-status">
+                <div class="status-pill">
+                    <span class="status-dot"></span>
+                    <span>OCA SOLVER ACTIVE</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- DASHBOARD BODY -->
+        <div class="dashboard-grid">
+            <!-- LEFT COLUMN: CONTROLS & MODEL CONFIG -->
+            <aside>
+                <div class="glass-card">
+                    <div class="card-header">
+                        <h2>Market Simulator</h2>
+                        <span class="badge">REGIMES</span>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="slider-wrapper">
+                            <div class="slider-labels">
+                                <span class="slider-name">Underlying Drift (Trend)</span>
+                                <span class="slider-val" id="val-drift">Bearish (-0.08)</span>
+                            </div>
+                            <input type="range" id="param-drift" min="-0.25" max="0.25" step="0.01" value="-0.08">
+                        </div>
+
+                        <div class="slider-wrapper">
+                            <div class="slider-labels">
+                                <span class="slider-name">Market Noise / Variance</span>
+                                <span class="slider-val" id="val-noise">0.80</span>
+                            </div>
+                            <input type="range" id="param-noise" min="0.2" max="2.0" step="0.05" value="0.8">
+                        </div>
+
+                        <div class="slider-wrapper">
+                            <div class="slider-labels">
+                                <span class="slider-name">Implied Volatility (ATM)</span>
+                                <span class="slider-val" id="val-atm-vol">0.15</span>
+                            </div>
+                            <input type="range" id="param-atm-vol" min="0.05" max="0.6" step="0.01" value="0.15">
+                        </div>
+
+                        <div class="slider-wrapper">
+                            <div class="slider-labels">
+                                <span class="slider-name">Implied Volatility (OTM Put)</span>
+                                <span class="slider-val" id="val-put-vol">0.45</span>
+                            </div>
+                            <input type="range" id="param-put-vol" min="0.05" max="0.8" step="0.01" value="0.45">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <div class="card-header">
+                        <h2>Predictor Core</h2>
+                        <span class="badge">DECISION</span>
+                    </div>
+
+                    <div class="signal-display sig-down" id="signal-box">
+                        <div class="signal-indicator" id="signal-text">DOWN</div>
+                        <div class="signal-desc" id="signal-desc">Bearish Sentiment</div>
+                        <div class="badge-formula" id="formula-desc">D = n * H = -1.927</div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-lbl">Hurst Exponent (H)</div>
+                            <div class="stat-val" id="val-hurst-exp">0.3915</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-lbl">Skew Exponent (n)</div>
+                            <div class="stat-val" id="val-skew-exp">-4.9233</div>
+                        </div>
+                    </div>
+
+                    <button class="btn-action" id="btn-trigger">Regenerate & Predict</button>
+                </div>
+            </aside>
+
+            <!-- CENTER COLUMN: MAIN SIMULATION CHART & SUB-CHARTS -->
+            <main>
+                <div class="glass-card" style="padding: 20px;">
+                    <div class="card-header" style="margin-bottom: 12px;">
+                        <h2>Simulated Price Pathway</h2>
+                        <span class="badge">REALTIME FEED</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="canvas-main-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="sub-charts">
+                    <div class="glass-card" style="padding: 20px;">
+                        <div class="card-header" style="margin-bottom: 12px;">
+                            <h2>Apex-Hurst Log-Log Regression</h2>
+                            <span class="badge">PHYSICS</span>
+                        </div>
+                        <div class="mini-chart-container">
+                            <canvas id="canvas-hurst-chart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="glass-card" style="padding: 20px;">
+                        <div class="card-header" style="margin-bottom: 12px;">
+                            <h2>Institutional Vol Skew Smile</h2>
+                            <span class="badge">SENTIMENT</span>
+                        </div>
+                        <div class="mini-chart-container">
+                            <canvas id="canvas-skew-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- RIGHT COLUMN: OCA CONVERGENCE CONSOLE & DOTTED MAP -->
+            <aside>
+                <div class="glass-card" style="height: 100%;">
+                    <div class="card-header">
+                        <h2>OCA Convergence Trace</h2>
+                        <span class="badge">DOTTED COORDS</span>
+                    </div>
+                    
+                    <div style="font-size: 11px; color: var(--text-dim); margin-bottom: 16px; line-height: 1.4;">
+                        Tracks the real-time brackets subdivision of the Brent/Newton hybrid solver zooming into the mathematical roots.
+                    </div>
+
+                    <div class="console-list" id="console-trace">
+                        <!-- OCA steps injected dynamically -->
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. SOLVER & MATH IMPLEMENTATION IN JS ---
+        class Decimal {
+            constructor(val) {
+                this.value = parseFloat(val);
+            }
+            ln() { return Math.log(this.value); }
+            static str(val) { return parseFloat(val); }
+        }
+
+        class OCAConvergenceSolverJS {
+            constructor(f, a, b, f_prime, subdivisions = [7, 63, 294, 1000]) {
+                this.f = f;
+                this.f_prime = f_prime;
+                this.a = a;
+                this.b = b;
+                this.target = 1e-15;
+                this.subdivision_levels = subdivisions;
+            }
+
+            toDottedNotation(value) {
+                let val = parseFloat(value);
+                let startInt = Math.floor(val);
+                let remainder = val - startInt;
+
+                let dottedParts = [startInt.toString()];
+                let currentRangeStart = 0.0;
+                let currentRangeWidth = 1.0;
+
+                for (let divisions of this.subdivision_levels) {
+                    let stepSize = currentRangeWidth / divisions;
+                    if (stepSize === 0) {
+                        dottedParts.push("0");
+                        continue;
+                    }
+                    let step = Math.floor((remainder - currentRangeStart) / stepSize);
+                    step = Math.max(0, Math.min(step, divisions));
+                    dottedParts.push(step.toString());
+
+                    currentRangeStart += step * stepSize;
+                    currentRangeWidth = stepSize;
+                }
+
+                return dottedParts.join(".");
+            }
+
+            newtonStep(guess) {
+                let fx = this.f(guess);
+                let dfx = this.f_prime(guess);
+                if (dfx === 0) return null;
+                return guess - (fx / dfx);
+            }
+
+            solve() {
+                let currentGuess = (this.a + this.b) / 2.0;
+                let path = [];
+                let steps = [];
+
+                for (let i = 0; i < this.subdivision_levels.length; i++) {
+                    if (Math.abs(this.b - this.a) < this.target) break;
+
+                    let fastGuess = this.newtonStep(currentGuess);
+                    let stepName = "";
+
+                    if (fastGuess !== null && fastGuess > this.a && fastGuess < this.b) {
+                        currentGuess = fastGuess;
+                        this.a = currentGuess - 1e-10;
+                        this.b = currentGuess + 1e-10;
+                        stepName = "CAZ (Newton)";
+                    } else {
+                        currentGuess = (this.a + this.b) / 2.0;
+                        if (this.f(this.a) * this.f(currentGuess) < 0) {
+                            this.b = currentGuess;
+                        } else {
+                            this.a = currentGuess;
+                        }
+                        stepName = "ADZ (Fallback)";
+                    }
+
+                    let dottedCoord = this.toDottedNotation(currentGuess);
+                    path.push(dottedCoord);
+                    steps.push({
+                        index: i + 1,
+                        name: stepName,
+                        coord: dottedCoord,
+                        guess: currentGuess
+                    });
+                }
+
+                return { result: currentGuess, path: path, steps: steps };
+            }
+        }
+
+        // --- 2. ENGINE ENGINE STATE ---
+        let prices = [];
+        let futurePrices = [];
+        let state = {
+            drift: -0.08,
+            noise: 0.8,
+            atmVol: 0.15,
+            putVol: 0.45
+        };
+
+        // --- 3. PRICE SIMULATOR & PREDICTOR ---
+        function generateMarketData() {
+            // Generate 100 historical prices
+            let base = 100.0;
+            prices = [];
+            for (let i = 0; i < 100; i++) {
+                let step = randn(state.drift, state.noise);
+                base += step;
+                prices.push(base);
+            }
+
+            // Generate 20 future steps for overlay comparison
+            let fBase = base;
+            futurePrices = [fBase];
+            for (let i = 0; i < 20; i++) {
+                let step = randn(state.drift, state.noise);
+                fBase += step;
+                futurePrices.push(fBase);
+            }
+        }
+
+        function runApexEngine() {
+            // Hurst Calculation
+            let diffs = [];
+            for (let i = 1; i < prices.length; i++) diffs.push(prices[i] - prices[i - 1]);
+            let varShort = variance(diffs);
+
+            let lag = 20;
+            let longDiffs = [];
+            for (let i = lag; i < prices.length; i++) longDiffs.push(prices[i] - prices[i - lag]);
+            let varLong = variance(longDiffs);
+
+            let t1 = 1.0;
+            let t2 = parseFloat(lag);
+
+            let fHurst = (H) => (Math.log(varLong) - Math.log(varShort)) - (2.0 * H * (Math.log(t2) - Math.log(t1)));
+            let fPrimeHurst = (H) => -2.0 * (Math.log(t2) - Math.log(t1));
+
+            let hurstSolver = new OCAConvergenceSolverJS(fHurst, 0.0, 1.0, fPrimeHurst);
+            let hurstRes = hurstSolver.solve();
+            let hurstVal = hurstRes.result;
+
+            // Skew Exponent Calculation
+            let atmVol = state.atmVol;
+            let putVol = state.putVol;
+            let atmM = 1.0;
+            let otmM = 0.8;
+
+            let fSkew = (n) => (Math.log(atmVol) - Math.log(putVol)) - n * (Math.log(atmM) - Math.log(otmM));
+            let fPrimeSkew = (n) => -(Math.log(atmM) - Math.log(otmM));
+
+            // Shifted skew solver to allow negative skew tracking safely in [-10, 10]
+            let skewSolver = new OCAConvergenceSolverJS(
+                (n) => fSkew(n - 10), 0.0, 20.0, (n) => fPrimeSkew(n - 10)
+            );
+            let skewRes = skewSolver.solve();
+            let skewVal = skewRes.result - 10;
+
+            // Final index
+            // Corrected formula maps direction accurately
+            let D = skewVal * hurstVal;
+
+            return {
+                Hurst: hurstVal,
+                Skew: skewVal,
+                D: D,
+                HurstSolver: hurstRes,
+                SkewSolver: skewRes
+            };
+        }
+
+        // --- 4. RENDER CONSOLE AND UI ---
+        function updateUI(res) {
+            document.getElementById('val-hurst-exp').innerText = res.Hurst.toFixed(4);
+            document.getElementById('val-skew-exp').innerText = res.Skew.toFixed(4);
+
+            let sigBox = document.getElementById('signal-box');
+            let sigTxt = document.getElementById('signal-text');
+            let sigDesc = document.getElementById('signal-desc');
+            let formDesc = document.getElementById('formula-desc');
+
+            formDesc.innerText = `D = n * H = ${res.D.toFixed(3)}`;
+
+            sigBox.className = 'signal-display';
+            if (res.D > 0.05) {
+                sigBox.classList.add('sig-up');
+                sigTxt.innerText = 'UP';
+                sigDesc.innerText = 'Bullish Momentum';
+            } else if (res.D < -0.05) {
+                sigBox.classList.add('sig-down');
+                sigTxt.innerText = 'DOWN';
+                sigDesc.innerText = 'Bearish Sentiment';
+            } else {
+                sigBox.classList.add('sig-chop');
+                sigTxt.innerText = 'CHOP';
+                sigDesc.innerText = 'No Edge / Chop';
+            }
+
+            // Populate Console Trace
+            let consoleTrace = document.getElementById('console-trace');
+            consoleTrace.innerHTML = '';
+
+            // Inject Hurst Solver Steps
+            let headerHurst = document.createElement('div');
+            headerHurst.style.fontWeight = 'bold';
+            headerHurst.style.color = 'var(--text)';
+            headerHurst.style.padding = '4px 0';
+            headerHurst.innerText = '>> HURST EXPOSITION CONVERGENCE (H)';
+            consoleTrace.appendChild(headerHurst);
+
+            res.HurstSolver.steps.forEach(s => {
+                let item = document.createElement('div');
+                item.className = 'console-item ' + (s.name.includes('Newton') ? 'caz' : 'adz');
+                item.innerHTML = `
+                    <div class="console-item-header">
+                        <span class="console-step-name">[Step ${s.index}] ${s.name}</span>
+                        <span class="console-coordinate">${s.coord}</span>
+                    </div>
+                    <div style="color: var(--text-dim);">Root Estimate = ${s.guess.toFixed(6)}</div>
+                `;
+                consoleTrace.appendChild(item);
+            });
+
+            // Inject Skew Solver Steps
+            let headerSkew = document.createElement('div');
+            headerSkew.style.fontWeight = 'bold';
+            headerSkew.style.color = 'var(--text)';
+            headerSkew.style.padding = '12px 0 4px 0';
+            headerSkew.innerText = '>> VOLATILITY SKEW CONVERGENCE (n)';
+            consoleTrace.appendChild(headerSkew);
+
+            res.SkewSolver.steps.forEach(s => {
+                let item = document.createElement('div');
+                item.className = 'console-item ' + (s.name.includes('Newton') ? 'caz' : 'adz');
+                item.innerHTML = `
+                    <div class="console-item-header">
+                        <span class="console-step-name">[Step ${s.index}] ${s.name}</span>
+                        <span class="console-coordinate">${s.coord}</span>
+                    </div>
+                    <div style="color: var(--text-dim);">Shifted Root = ${s.guess.toFixed(6)} (Skew = ${(s.guess - 10).toFixed(6)})</div>
+                `;
+                consoleTrace.appendChild(item);
+            });
+        }
+
+        // --- 5. RENDER CANVAS CHARTS ---
+        function drawCharts(res) {
+            drawMainChart();
+            drawHurstRegression(res.Hurst);
+            drawSkewSmile(res.Skew);
+        }
+
+        function drawMainChart() {
+            let canvas = document.getElementById('canvas-main-chart');
+            let ctx = canvas.getContext('2d');
+            let w = canvas.offsetWidth;
+            let h = canvas.offsetHeight;
+            canvas.width = w;
+            canvas.height = h;
+
+            ctx.clearRect(0, 0, w, h);
+
+            let allVal = prices.concat(futurePrices);
+            let min = Math.min(...allVal) * 0.998;
+            let max = Math.max(...allVal) * 1.002;
+            let range = max - min;
+
+            // X scale divisor
+            let totalSteps = prices.length + futurePrices.length - 1;
+
+            // Grid Lines
+            ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 10; i++) {
+                let y = (i / 10) * h;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+
+                let x = (i / 10) * w;
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+            }
+
+            // Draw Historical Price Curve
+            ctx.strokeStyle = 'var(--accent)';
+            ctx.shadowColor = 'var(--accent-glow)';
+            ctx.shadowBlur = 10;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+
+            prices.forEach((p, idx) => {
+                let x = (idx / totalSteps) * w;
+                let y = h - ((p - min) / range) * h;
+                if (idx === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+
+            // Gradient fill under history
+            ctx.shadowBlur = 0;
+            ctx.lineTo((prices.length - 1) / totalSteps * w, h);
+            ctx.lineTo(0, h);
+            let grad = ctx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, 'rgba(0, 242, 255, 0.08)');
+            grad.addColorStop(1, 'transparent');
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            // Draw Future Overlay (Dotted / Red-Green depending on trend)
+            ctx.strokeStyle = state.drift >= 0 ? 'var(--up)' : 'var(--down)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.setLineDash([4, 4]);
+
+            let histLength = prices.length;
+            futurePrices.forEach((p, idx) => {
+                let x = ((histLength - 1 + idx) / totalSteps) * w;
+                let y = h - ((p - min) / range) * h;
+                if (idx === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+            ctx.setLineDash([]); // Reset dash
+
+            // Separator Line
+            let sepX = ((histLength - 1) / totalSteps) * w;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(sepX, 0);
+            ctx.lineTo(sepX, h);
+            ctx.stroke();
+
+            // Text tag
+            ctx.fillStyle = 'var(--text-dim)';
+            ctx.font = '10px var(--font-mono)';
+            ctx.fillText('LIVE CALCULATION ANCHOR', sepX - 160, 20);
+            ctx.fillText('FORWARD PROJECTION', sepX + 15, 20);
+        }
+
+        function drawHurstRegression(hurst) {
+            let canvas = document.getElementById('canvas-hurst-chart');
+            let ctx = canvas.getContext('2d');
+            let w = canvas.offsetWidth;
+            let h = canvas.offsetHeight;
+            canvas.width = w;
+            canvas.height = h;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Draw a log-log regression representation
+            // We show points representing variance at different scales
+            let pts = [
+                {x: 0.1 * w, y: 0.8 * h},
+                {x: 0.3 * w, y: 0.65 * h},
+                {x: 0.5 * w, y: 0.5 * h},
+                {x: 0.7 * w, y: 0.35 * h},
+                {x: 0.9 * w, y: 0.2 * h}
+            ];
+
+            // Adjust points based on Hurst
+            // High Hurst -> Steeper variance growth, Low Hurst -> Flatter
+            let slope = hurst * 1.5;
+            pts.forEach((pt, i) => {
+                let normX = i / 4;
+                pt.y = h - (50 + normX * slope * (h - 100));
+            });
+
+            // Grid lines
+            ctx.strokeStyle = 'rgba(255,255,255,0.02)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, h/2); ctx.lineTo(w, h/2);
+            ctx.moveTo(w/2, 0); ctx.lineTo(w/2, h);
+            ctx.stroke();
+
+            // Draw Regression Line
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x, pts[0].y);
+            ctx.lineTo(pts[4].x, pts[4].y);
+            ctx.stroke();
+
+            // Draw Variance Points
+            ctx.fillStyle = 'var(--accent)';
+            pts.forEach(pt => {
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 5, 0, 2*Math.PI);
+                ctx.fill();
+            });
+
+            // Text indicator
+            ctx.fillStyle = 'var(--accent)';
+            ctx.font = '12px var(--font-mono)';
+            ctx.fillText(`Slope (2H) = ${(hurst * 2).toFixed(4)}`, 20, 30);
+        }
+
+        function drawSkewSmile(skew) {
+            let canvas = document.getElementById('canvas-skew-chart');
+            let ctx = canvas.getContext('2d');
+            let w = canvas.offsetWidth;
+            let h = canvas.offsetHeight;
+            canvas.width = w;
+            canvas.height = h;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Draw Vol Smile Curve
+            // OTM Put (Left) to ATM (Center) to OTM Call (Right)
+            // Steepness of left wing relative to ATM depends on skew parameter
+            let leftVol = state.putVol;
+            let centerVol = state.atmVol;
+            let rightVol = centerVol * 1.1; // modest call skew
+
+            let x1 = 0.15 * w, y1 = h - (leftVol * 1.8 * h);
+            let x2 = 0.5 * w, y2 = h - (centerVol * 1.8 * h);
+            let x3 = 0.85 * w, y3 = h - (rightVol * 1.8 * h);
+
+            // Grid
+            ctx.strokeStyle = 'rgba(255,255,255,0.02)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, h/2); ctx.lineTo(w, h/2);
+            ctx.moveTo(w/2, 0); ctx.lineTo(w/2, h);
+            ctx.stroke();
+
+            // Draw curve
+            ctx.strokeStyle = 'var(--accent)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            // Quadratic curve
+            let cpX = 0.5 * w;
+            let cpY = y2 - (y1 + y3) * 0.1; // control point pull
+            ctx.quadraticCurveTo(cpX, cpY, x3, y3);
+            ctx.stroke();
+
+            // Highlight Option Points
+            ctx.fillStyle = 'var(--up)';
+            ctx.beginPath(); ctx.arc(x1, y1, 6, 0, 2*Math.PI); ctx.fill();
+            ctx.fillStyle = 'var(--accent)';
+            ctx.beginPath(); ctx.arc(x2, y2, 6, 0, 2*Math.PI); ctx.fill();
+
+            // Draw tangent slope representing skew n
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.4)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x1 - 20, y1 + 10);
+            ctx.lineTo(x2 + 20, y2 - 10);
+            ctx.stroke();
+
+            // Text indicator
+            ctx.fillStyle = 'var(--accent)';
+            ctx.font = '12px var(--font-mono)';
+            ctx.fillText(`Skew Exponent n = ${skew.toFixed(4)}`, 20, 30);
+        }
+
+        // --- 6. UTILS ---
+        function randn(mean, std) {
+            let u = 0, v = 0;
+            while(u === 0) u = Math.random();
+            while(v === 0) v = Math.random();
+            let num = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+            return num * std + mean;
+        }
+
+        function variance(arr) {
+            let m = arr.reduce((a, b) => a + b, 0) / arr.length;
+            return arr.map(x => Math.pow(x - m, 2)).reduce((a, b) => a + b, 0) / arr.length;
+        }
+
+        // --- 7. CONTROLS INITIALIZATION ---
+        function initEvents() {
+            let driftSlider = document.getElementById('param-drift');
+            let noiseSlider = document.getElementById('param-noise');
+            let atmSlider = document.getElementById('param-atm-vol');
+            let putSlider = document.getElementById('param-put-vol');
+
+            driftSlider.addEventListener('input', (e) => {
+                state.drift = parseFloat(e.target.value);
+                document.getElementById('val-drift').innerText = state.drift >= 0 ? `Bullish (+${state.drift})` : `Bearish (${state.drift})`;
+                runLoop();
+            });
+
+            noiseSlider.addEventListener('input', (e) => {
+                state.noise = parseFloat(e.target.value);
+                document.getElementById('val-noise').innerText = state.noise.toFixed(2);
+                runLoop();
+            });
+
+            atmSlider.addEventListener('input', (e) => {
+                state.atmVol = parseFloat(e.target.value);
+                document.getElementById('val-atm-vol').innerText = state.atmVol.toFixed(2);
+                runLoop();
+            });
+
+            putSlider.addEventListener('input', (e) => {
+                state.putVol = parseFloat(e.target.value);
+                document.getElementById('val-put-vol').innerText = state.putVol.toFixed(2);
+                runLoop();
+            });
+
+            document.getElementById('btn-trigger').addEventListener('click', () => {
+                generateMarketData();
+                runLoop();
+            });
+        }
+
+        function runLoop() {
+            let res = runApexEngine();
+            updateUI(res);
+            drawCharts(res);
+        }
+
+        // --- INIT EXECUTION ---
+        generateMarketData();
+        initEvents();
+        runLoop();
+
+        // Responsive resizing
+        window.addEventListener('resize', () => {
+            let res = runApexEngine();
+            drawCharts(res);
+        });
+    </script>
+</body>
+</html>

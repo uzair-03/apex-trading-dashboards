@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card-bg: #151922;
+      --border: #262c3b;
+      --green: #10b981;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --gold: #f59e0b;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+    }
+    body {
+      background-color: transparent;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 text-xs antialiased">
+  <div class="max-w-4xl mx-auto space-y-4">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">BINANCE FUTURES ORDER FLOW</span>
+          <span class="text-[var(--muted)]">• 100% Real Historical Tick Data</span>
+        </div>
+        <h1 class="text-base font-bold tracking-tight text-white mt-1">Whale Money vs. Retail Headcount Squeeze Mechanics</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-jct" onclick="switchCoin('jct')" class="px-3 py-1 rounded font-semibold text-xs transition-all bg-emerald-600 text-white shadow-sm shadow-emerald-500/20">JCT (+451% Squeeze)</button>
+        <button id="btn-init" onclick="switchCoin('init')" class="px-3 py-1 rounded font-semibold text-xs transition-all bg-[var(--card-bg)] text-[var(--muted)] hover:text-white border border-[var(--border)]">INIT (+150% Squeeze & Crash)</button>
+      </div>
+    </div>
+
+    <!-- Metric KPI Badges -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div class="bg-[var(--card-bg)] border border-[var(--border)] rounded-lg p-2.5">
+        <div class="text-[10px] text-[var(--muted)]">Chart 1: Whale Money</div>
+        <div id="stat-whale" class="text-sm font-bold text-blue-400 font-mono mt-0.5">1.40x Long</div>
+        <div class="text-[9px] text-blue-400/80">Top Trader Dollar Volume</div>
+      </div>
+      <div class="bg-[var(--card-bg)] border border-[var(--border)] rounded-lg p-2.5">
+        <div class="text-[10px] text-[var(--muted)]">Chart 2: Retail Headcount</div>
+        <div id="stat-retail" class="text-sm font-bold text-red-400 font-mono mt-0.5">71.1% Short</div>
+        <div class="text-[9px] text-red-400/80">Account Count in Trapped Zone</div>
+      </div>
+      <div class="bg-[var(--card-bg)] border border-[var(--border)] rounded-lg p-2.5">
+        <div class="text-[10px] text-[var(--muted)]">Squeeze Signal Output</div>
+        <div id="stat-signal" class="text-sm font-bold text-emerald-400 font-mono mt-0.5">STRONG LONG</div>
+        <div class="text-[9px] text-emerald-400/80">Target: +8% to +10% TP</div>
+      </div>
+      <div class="bg-[var(--card-bg)] border border-[var(--border)] rounded-lg p-2.5">
+        <div class="text-[10px] text-[var(--muted)]">Post-Signal Surge</div>
+        <div id="stat-surge" class="text-sm font-bold text-amber-400 font-mono mt-0.5">+47.4% in 6h</div>
+        <div class="text-[9px] text-amber-400/80">Short Squeeze Liquidation</div>
+      </div>
+    </div>
+
+    <!-- Dual Charts Container -->
+    <div class="space-y-3">
+      <!-- Price & Squeeze Trigger Chart -->
+      <div class="bg-[var(--card-bg)] border border-[var(--border)] rounded-lg p-3">
+        <div class="flex justify-between items-center mb-1">
+          <span class="font-bold text-white flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+            Price Action & Entry Signals
+          </span>
+          <span id="price-range" class="text-[10px] font-mono text-[var(--muted)]">Range: $0.0070 - $0.0144</span>
+        </div>
+        <div class="w-full h-32 relative">
+          <svg id="svg-price" class="w-full h-full overflow-visible"></svg>
+        </div>
+      </div>
+
+      <!-- Chart 1: Money Ratio (Whales) -->
+      <div class="bg-[var(--card-bg)] border border-[var(--border)] rounded-lg p-3">
+        <div class="flex justify-between items-center mb-1">
+          <span class="font-bold text-blue-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-blue-400 inline-block"></span>
+            CHART 1: Long/Short Ratio in Terms of MONEY (Top Trader Position Ratio)
+          </span>
+          <span class="text-[10px] font-mono text-blue-400">> 1.20 = Whales Net Long</span>
+        </div>
+        <div class="w-full h-24 relative">
+          <svg id="svg-whale" class="w-full h-full overflow-visible"></svg>
+        </div>
+      </div>
+
+      <!-- Chart 2: Headcount Ratio (Retail Traders) -->
+      <div class="bg-[var(--card-bg)] border border-[var(--border)] rounded-lg p-3">
+        <div class="flex justify-between items-center mb-1">
+          <span class="font-bold text-red-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-red-400 inline-block"></span>
+            CHART 2: Long/Short Ratio in Terms of NUMBER OF TRADERS (Retail Headcount)
+          </span>
+          <span class="text-[10px] font-mono text-amber-400">Shaded Zone: 60% – 80% Retail Shorting</span>
+        </div>
+        <div class="w-full h-24 relative">
+          <svg id="svg-retail" class="w-full h-full overflow-visible"></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order Flow Inspection Table -->
+    <div class="bg-[var(--card-bg)] border border-[var(--border)] rounded-lg p-3 overflow-x-auto">
+      <div class="font-bold text-white mb-2 flex items-center justify-between">
+        <span>Order Flow Divergence Log (Hourly Ticks)</span>
+        <span class="text-[10px] text-[var(--muted)] font-normal">MEXC / Binance Real Data</span>
+      </div>
+      <table class="w-full text-left font-mono text-[11px]">
+        <thead>
+          <tr class="text-[var(--muted)] border-b border-[var(--border)]">
+            <th class="pb-1">Time (UTC)</th>
+            <th class="pb-1">Price</th>
+            <th class="pb-1">Chart 1: Whale Money</th>
+            <th class="pb-1">Chart 2: Retail Headcount</th>
+            <th class="pb-1">Retail % Short</th>
+            <th class="pb-1">Strategy Action</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const dataJCT = [
+      {"t": "08-Nov 10:00", "p": 0.00702, "w": 1.38, "r": 1.06, "rs": 48.7, "act": "Neutral"},
+      {"t": "08-Nov 11:00", "p": 0.00979, "w": 1.27, "r": 0.61, "rs": 62.0, "act": "Retail Starts Shorting"},
+      {"t": "08-Nov 12:00", "p": 0.01338, "w": 1.27, "r": 0.51, "rs": 66.1, "act": "Short Traps Deepen"},
+      {"t": "08-Nov 13:00", "p": 0.01152, "w": 1.28, "r": 0.49, "rs": 66.9, "act": "Whales Accumulating"},
+      {"t": "08-Nov 14:00", "p": 0.01004, "w": 1.29, "r": 0.43, "rs": 69.8, "act": "LONG ENTRY TRIGGER (Price: $0.0100)"},
+      {"t": "08-Nov 15:00", "p": 0.00979, "w": 1.36, "r": 0.47, "rs": 68.1, "act": "Whales Reload Longs (1.36x)"},
+      {"t": "08-Nov 16:00", "p": 0.01102, "w": 1.37, "r": 0.49, "rs": 66.9, "act": "Squeeze Liftoff (+12.5%)"},
+      {"t": "08-Nov 17:00", "p": 0.01299, "w": 1.39, "r": 0.55, "rs": 64.4, "act": "Take Profit Target Hit (+29.9%)"},
+      {"t": "08-Nov 18:00", "p": 0.01363, "w": 1.36, "r": 0.50, "rs": 66.5, "act": "Squeeze Continues (+36.3%)"},
+      {"t": "08-Nov 19:00", "p": 0.01321, "w": 1.32, "r": 0.45, "rs": 69.2, "act": "Secondary Squeeze Re-accumulation"},
+      {"t": "08-Nov 20:00", "p": 0.01176, "w": 1.30, "r": 0.41, "rs": 71.1, "act": "Peak Retail Shorting (71.1% Short)"},
+      {"t": "08-Nov 21:00", "p": 0.01444, "w": 1.40, "r": 0.42, "rs": 70.3, "act": "Peak Climactic High ($0.0144)"},
+      {"t": "08-Nov 22:00", "p": 0.01284, "w": 1.38, "r": 0.44, "rs": 69.3, "act": "Whale Distribution Begins"},
+      {"t": "08-Nov 23:00", "p": 0.01141, "w": 1.39, "r": 0.44, "rs": 69.6, "act": "Exhaustion Drop (-21.0%)"}
+    ];
+
+    const dataINIT = [
+      {"t": "10-Nov 20:00", "p": 0.21787, "w": 0.89, "r": 0.67, "rs": 59.9, "act": "Whales Accumulating"},
+      {"t": "10-Nov 21:00", "p": 0.21649, "w": 0.97, "r": 0.75, "rs": 57.0, "act": "Whale Money Flips Long"},
+      {"t": "10-Nov 22:00", "p": 0.19657, "w": 1.06, "r": 0.80, "rs": 55.5, "act": "LONG ENTRY TRIGGER (Price: $0.196)"},
+      {"t": "10-Nov 23:00", "p": 0.21758, "w": 1.06, "r": 0.91, "rs": 52.5, "act": "Squeeze Begins (+10.7%)"},
+      {"t": "11-Nov 00:00", "p": 0.21912, "w": 1.04, "r": 0.98, "rs": 50.4, "act": "Consolidation"},
+      {"t": "11-Nov 02:00", "p": 0.22784, "w": 1.08, "r": 0.98, "rs": 50.6, "act": "Breakout Wave 2"},
+      {"t": "11-Nov 04:00", "p": 0.29381, "w": 0.98, "r": 0.98, "rs": 50.4, "act": "Peak Climactic High ($0.2938, +49.5%)"},
+      {"t": "11-Nov 05:00", "p": 0.24897, "w": 0.93, "r": 0.83, "rs": 54.5, "act": "Whale Unloads / Takes Profit"},
+      {"t": "11-Nov 08:00", "p": 0.21797, "w": 1.35, "r": 1.17, "rs": 46.1, "act": "Retail FOMO Longs Trap (53.9% Long)"},
+      {"t": "11-Nov 10:00", "p": 0.18186, "w": 1.52, "r": 1.39, "rs": 41.8, "act": "Retail Trap Deepens (58.2% Long)"},
+      {"t": "11-Nov 11:00", "p": 0.18015, "w": 1.50, "r": 1.49, "rs": 40.1, "act": "SHORT ENTRY TRIGGER (Retail 60% Long)"},
+      {"t": "11-Nov 14:00", "p": 0.15787, "w": 1.50, "r": 1.31, "rs": 43.3, "act": "Short Take Profit Hit (-46.3% crash)"},
+      {"t": "11-Nov 18:00", "p": 0.13401, "w": 1.30, "r": 1.29, "rs": 43.7, "act": "Full Liquidation Waterfall ($0.134)"}
+    ];
+
+    let currentCoin = 'jct';
+
+    function switchCoin(coin) {
+      currentCoin = coin;
+      const btnJCT = document.getElementById('btn-jct');
+      const btnINIT = document.getElementById('btn-init');
+      if (coin === 'jct') {
+        btnJCT.className = "px-3 py-1 rounded font-semibold text-xs transition-all bg-emerald-600 text-white shadow-sm shadow-emerald-500/20";
+        btnINIT.className = "px-3 py-1 rounded font-semibold text-xs transition-all bg-[var(--card-bg)] text-[var(--muted)] hover:text-white border border-[var(--border)]";
+        document.getElementById('stat-whale').innerText = "1.40x Long";
+        document.getElementById('stat-retail').innerText = "71.1% Short";
+        document.getElementById('stat-signal').innerText = "STRONG LONG";
+        document.getElementById('stat-surge').innerText = "+47.4% in 6h";
+        document.getElementById('price-range').innerText = "Range: $0.0070 - $0.0144";
+      } else {
+        btnINIT.className = "px-3 py-1 rounded font-semibold text-xs transition-all bg-emerald-600 text-white shadow-sm shadow-emerald-500/20";
+        btnJCT.className = "px-3 py-1 rounded font-semibold text-xs transition-all bg-[var(--card-bg)] text-[var(--muted)] hover:text-white border border-[var(--border)]";
+        document.getElementById('stat-whale').innerText = "0.93x Drop";
+        document.getElementById('stat-retail').innerText = "60.3% Long";
+        document.getElementById('stat-signal').innerText = "2-WAY CYCLE";
+        document.getElementById('stat-surge').innerText = "+49.5% Pump / -54% Dump";
+        document.getElementById('price-range').innerText = "Range: $0.1340 - $0.2938";
+      }
+      renderCharts();
+    }
+
+    function renderCharts() {
+      const data = currentCoin === 'jct' ? dataJCT : dataINIT;
+      const n = data.length;
+      const wSvg = 800;
+      const hPrice = 120;
+      const hWhale = 90;
+      const hRetail = 90;
+
+      // Price SVG
+      const pMin = Math.min(...data.map(d => d.p)) * 0.95;
+      const pMax = Math.max(...data.map(d => d.p)) * 1.05;
+      const getX = i => (i / (n - 1)) * (wSvg - 40) + 20;
+      const getYPrice = v => hPrice - ((v - pMin) / (pMax - pMin)) * (hPrice - 20) - 10;
+
+      let pPath = `M ${getX(0)} ${getYPrice(data[0].p)}`;
+      let pArea = `M ${getX(0)} ${getYPrice(data[0].p)}`;
+      for (let i = 1; i < n; i++) {
+        pPath += ` L ${getX(i)} ${getYPrice(data[i].p)}`;
+        pArea += ` L ${getX(i)} ${getYPrice(data[i].p)}`;
+      }
+      pArea += ` L ${getX(n-1)} ${hPrice} L ${getX(0)} ${hPrice} Z`;
+
+      const svgPrice = document.getElementById('svg-price');
+      svgPrice.setAttribute('viewBox', `0 0 ${wSvg} ${hPrice}`);
+      svgPrice.innerHTML = `
+        <defs>
+          <linearGradient id="grad-p" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#10b981" stop-opacity="0.3"/>
+            <stop offset="100%" stop-color="#10b981" stop-opacity="0.0"/>
+          </linearGradient>
+        </defs>
+        <path d="${pArea}" fill="url(#grad-p)"/>
+        <path d="${pPath}" fill="none" stroke="#10b981" stroke-width="2.5"/>
+        ${data.map((d, i) => `
+          <circle cx="${getX(i)}" cy="${getYPrice(d.p)}" r="${d.act.includes('LONG ENTRY') || d.act.includes('SHORT ENTRY') ? 5 : 2.5}" fill="${d.act.includes('LONG ENTRY') ? '#10b981' : d.act.includes('SHORT ENTRY') ? '#ef4444' : '#10b981'}"/>
+          ${d.act.includes('LONG ENTRY') ? `
+            <rect x="${getX(i) - 35}" y="${getYPrice(d.p) - 26}" width="70" height="18" rx="4" fill="#10b981" opacity="0.95"/>
+            <text x="${getX(i)}" y="${getYPrice(d.p) - 14}" fill="#ffffff" font-size="9" font-weight="bold" text-anchor="middle">LONG ENTRY</text>
+          ` : ''}
+          ${d.act.includes('SHORT ENTRY') ? `
+            <rect x="${getX(i) - 35}" y="${getYPrice(d.p) + 8}" width="70" height="18" rx="4" fill="#ef4444" opacity="0.95"/>
+            <text x="${getX(i)}" y="${getYPrice(d.p) + 20}" fill="#ffffff" font-size="9" font-weight="bold" text-anchor="middle">SHORT ENTRY</text>
+          ` : ''}
+        `).join('')}
+      `;
+
+      // Whale SVG
+      const wMin = 0.8;
+      const wMax = 1.6;
+      const getYWhale = v => hWhale - ((v - wMin) / (wMax - wMin)) * (hWhale - 20) - 10;
+      let wPath = `M ${getX(0)} ${getYWhale(data[0].w)}`;
+      for (let i = 1; i < n; i++) wPath += ` L ${getX(i)} ${getYWhale(data[i].w)}`;
+
+      const svgWhale = document.getElementById('svg-whale');
+      svgWhale.setAttribute('viewBox', `0 0 ${wSvg} ${hWhale}`);
+      const yLine12 = getYWhale(1.20);
+      svgWhale.innerHTML = `
+        <line x1="20" y1="${yLine12}" x2="${wSvg - 20}" y2="${yLine12}" stroke="#3b82f6" stroke-dasharray="3,3" opacity="0.5"/>
+        <text x="25" y="${yLine12 - 4}" fill="#3b82f6" font-size="8" font-family="monospace">Threshold 1.20x Long</text>
+        <path d="${wPath}" fill="none" stroke="#3b82f6" stroke-width="2"/>
+        ${data.map((d, i) => `
+          <circle cx="${getX(i)}" cy="${getYWhale(d.w)}" r="2.5" fill="#3b82f6"/>
+        `).join('')}
+      `;
+
+      // Retail SVG
+      const rMin = 35;
+      const rMax = 80;
+      const getYRetail = v => hRetail - ((v - rMin) / (rMax - rMin)) * (hRetail - 20) - 10;
+      const yZone60 = getYRetail(60);
+      const yZone80 = getYRetail(80);
+      let rPath = `M ${getX(0)} ${getYRetail(data[0].rs)}`;
+      for (let i = 1; i < n; i++) rPath += ` L ${getX(i)} ${getYRetail(data[i].rs)}`;
+
+      const svgRetail = document.getElementById('svg-retail');
+      svgRetail.setAttribute('viewBox', `0 0 ${wSvg} ${hRetail}`);
+      svgRetail.innerHTML = `
+        <!-- 60-80% Shorting Shaded Band -->
+        <rect x="20" y="${yZone80}" width="${wSvg - 40}" height="${yZone60 - yZone80}" fill="#f59e0b" opacity="0.12"/>
+        <line x1="20" y1="${yZone60}" x2="${wSvg - 20}" y2="${yZone60}" stroke="#f59e0b" stroke-dasharray="3,3" opacity="0.6"/>
+        <text x="25" y="${yZone60 - 3}" fill="#f59e0b" font-size="8" font-family="monospace">60% Retail Shorting Gate</text>
+        <line x1="20" y1="${yZone80}" x2="${wSvg - 20}" y2="${yZone80}" stroke="#f59e0b" stroke-dasharray="3,3" opacity="0.6"/>
+        <text x="25" y="${yZone80 + 9}" fill="#f59e0b" font-size="8" font-family="monospace">80% Extreme Short Band</text>
+        <path d="${rPath}" fill="none" stroke="#ef4444" stroke-width="2"/>
+        ${data.map((d, i) => `
+          <circle cx="${getX(i)}" cy="${getYRetail(d.rs)}" r="${d.rs >= 60 && d.rs <= 80 ? 3.5 : 2}" fill="${d.rs >= 60 && d.rs <= 80 ? '#f59e0b' : '#ef4444'}"/>
+        `).join('')}
+      `;
+
+      // Table Body
+      const tbody = document.getElementById('table-body');
+      tbody.innerHTML = data.map(d => {
+        const isEntry = d.act.includes('LONG ENTRY') || d.act.includes('SHORT ENTRY');
+        const isTP = d.act.includes('Target Hit') || d.act.includes('Take Profit');
+        const badgeColor = d.act.includes('LONG ENTRY') ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' :
+                           d.act.includes('SHORT ENTRY') ? 'bg-red-500/20 text-red-400 border border-red-500/40' :
+                           isTP ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40' : 'text-[var(--muted)]';
+        return `
+          <tr class="border-b border-[var(--border)]/40 hover:bg-white/5 transition-colors ${isEntry ? 'bg-emerald-500/5' : ''}">
+            <td class="py-1.5 text-[var(--muted)]">${d.t}</td>
+            <td class="py-1.5 font-bold text-white">$${d.p}</td>
+            <td class="py-1.5 text-blue-400 font-bold">${d.w.toFixed(2)}x</td>
+            <td class="py-1.5 text-[var(--muted)]">${d.r.toFixed(2)}x</td>
+            <td class="py-1.5 font-bold ${d.rs >= 60 ? 'text-amber-400' : 'text-white'}">${d.rs.toFixed(1)}%</td>
+            <td class="py-1.5"><span class="px-1.5 py-0.5 rounded text-[10px] ${badgeColor}">${d.act}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    renderCharts();
+  </script>
+</body>
+</html>

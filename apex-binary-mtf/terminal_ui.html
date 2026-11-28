@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APEX MTF Matrix Terminal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #050608;
+            --bg-panel: rgba(15, 18, 25, 0.8);
+            --accent-blue: #00f2ff;
+            --accent-pink: #ff0055;
+            --accent-green: #00ff88;
+            --text-main: #e0e6ed;
+            --text-dim: #94a3b8;
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        body {
+            background: var(--bg-deep);
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(0, 242, 255, 0.05) 0%, transparent 70%),
+                linear-gradient(rgba(0,0,0,0.9), rgba(0,0,0,0.9));
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: 4px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+        }
+
+        .system-status {
+            display: flex;
+            gap: 2rem;
+            font-size: 0.9rem;
+            color: var(--text-dim);
+        }
+
+        .status-item span {
+            color: var(--accent-blue);
+            margin-left: 0.5rem;
+        }
+
+        /* Main Grid */
+        main {
+            display: grid;
+            grid-template-columns: 350px 1fr 300px;
+            gap: 1rem;
+            padding: 1rem;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(5px);
+        }
+
+        h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            color: var(--text-dim);
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Timeframe Gauges */
+        .gauge-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .gauge-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .gauge-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+        }
+
+        .progress-bg {
+            height: 6px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-blue);
+            width: 50%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 10px var(--accent-blue);
+        }
+
+        .progress-fill.reverting { background: var(--accent-pink); box-shadow: 0 0 10px var(--accent-pink); }
+        .progress-fill.trending { background: var(--accent-green); box-shadow: 0 0 10px var(--accent-green); }
+
+        /* Central Matrix State */
+        .matrix-display {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+        }
+
+        .matrix-circle {
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            border: 2px dashed var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .matrix-content {
+            position: absolute;
+            transform: none;
+            animation: none;
+        }
+
+        .z-score {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+            margin: 1rem 0;
+            text-shadow: 0 0 20px rgba(0, 242, 255, 0.5);
+        }
+
+        .state-label {
+            font-size: 1.2rem;
+            letter-spacing: 3px;
+            color: var(--text-dim);
+        }
+
+        /* Signal Panel */
+        .signal-panel {
+            background: rgba(0, 242, 255, 0.05);
+            border-color: var(--accent-blue);
+        }
+
+        .signal-alert {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            gap: 1rem;
+        }
+
+        .alert-icon {
+            width: 60px;
+            height: 60px;
+            border: 2px solid var(--accent-blue);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 242, 255, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(0, 242, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 242, 255, 0); }
+        }
+
+        .action-button {
+            width: 100%;
+            padding: 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 1rem;
+        }
+
+        .btn-call { background: var(--accent-green); color: black; }
+        .btn-put { background: var(--accent-pink); color: white; }
+        .btn-call:hover { transform: scale(1.02); filter: brightness(1.2); }
+        .btn-put:hover { transform: scale(1.02); filter: brightness(1.2); }
+
+        .log-area {
+            flex: 1;
+            margin-top: 1rem;
+            background: rgba(0,0,0,0.3);
+            border-radius: 4px;
+            padding: 0.5rem;
+            font-family: monospace;
+            font-size: 0.8rem;
+            overflow-y: auto;
+            color: var(--accent-blue);
+        }
+
+        .log-entry { margin-bottom: 0.3rem; }
+        .log-time { color: var(--text-dim); margin-right: 0.5rem; }
+
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">APEX MTF MATRIX</div>
+        <div class="system-status">
+            <div class="status-item">LATENCY: <span id="latency">24ms</span></div>
+            <div class="status-item">REGIME: <span id="regime">BULLISH PERSISTENCE</span></div>
+            <div class="status-item">UPTIME: <span id="uptime">04:22:15</span></div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Left: Cascading Hurst Gauges -->
+        <section class="panel">
+            <h3>Cascading Hurst Engines</h3>
+            <div class="gauge-container">
+                <div class="gauge-item">
+                    <div class="gauge-label"><span>MACRO (1H)</span><span id="h1h-val">0.65</span></div>
+                    <div class="progress-bg"><div id="h1h-bar" class="progress-fill trending" style="width: 65%;"></div></div>
+                </div>
+                <div class="gauge-item">
+                    <div class="gauge-label"><span>MESO (30M)</span><span id="h30m-val">0.42</span></div>
+                    <div class="progress-bg"><div id="h30m-bar" class="progress-fill reverting" style="width: 42%;"></div></div>
+                </div>
+                <div class="gauge-item">
+                    <div class="gauge-label"><span>MESO (4M)</span><span id="h4m-val">0.38</span></div>
+                    <div class="progress-bg"><div id="h4m-bar" class="progress-fill reverting" style="width: 38%;"></div></div>
+                </div>
+                <div class="gauge-item">
+                    <div class="gauge-label"><span>MICRO (2M)</span><span id="h2m-val">0.51</span></div>
+                    <div class="progress-bg"><div id="h2m-bar" class="progress-fill" style="width: 51%;"></div></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Center: Matrix Core -->
+        <section class="panel matrix-display">
+            <h3>Fractal Alignment Core</h3>
+            <div class="matrix-circle"></div>
+            <div class="matrix-content">
+                <div class="state-label">MICRO Z-SCORE</div>
+                <div id="zscore" class="z-score">-2.84</div>
+                <div id="market-price" style="color: var(--accent-green); font-weight: bold;">$64,242.15</div>
+            </div>
+        </section>
+
+        <!-- Right: Execution & Signals -->
+        <section class="panel signal-panel">
+            <h3>Execution Signal</h3>
+            <div class="signal-alert">
+                <div class="alert-icon">⚡</div>
+                <div id="signal-text" style="font-size: 1.2rem; font-weight: bold; color: var(--accent-blue);">ALIGNMENT DETECTED</div>
+                <div id="signal-desc" style="font-size: 0.9rem; color: var(--text-dim);">Macro BULL | Meso REV | Micro CRASH</div>
+            </div>
+            
+            <button class="action-button btn-call" id="btn-call">EXECUTE CALL (BUY)</button>
+            <button class="action-button btn-put" id="btn-put">EXECUTE PUT (SELL)</button>
+
+            <div class="log-area" id="log">
+                <div class="log-entry"><span class="log-time">12:04:10</span> [SYSTEM] Engine Warmup Complete.</div>
+                <div class="log-entry"><span class="log-time">12:04:15</span> [MACRO] 1H Hurst stable at 0.64.</div>
+                <div class="log-entry"><span class="log-time">12:04:22</span> [MESO] 30m/4m Mean Reversion Detected.</div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Mock data logic to simulate the real engine for the UI preview
+        function updateUI() {
+            // Random walk for Z-score
+            const z = (Math.random() * 6 - 3).toFixed(2);
+            const zEl = document.getElementById('zscore');
+            zEl.innerText = z;
+            
+            if (z < -2.5) {
+                zEl.style.color = 'var(--accent-green)';
+                document.getElementById('signal-text').innerText = 'BUY SIGNAL';
+                document.getElementById('signal-text').style.color = 'var(--accent-green)';
+                addLog('Micro Z-Score extreme detected: ' + z);
+            } else if (z > 2.5) {
+                zEl.style.color = 'var(--accent-pink)';
+                document.getElementById('signal-text').innerText = 'SELL SIGNAL';
+                document.getElementById('signal-text').style.color = 'var(--accent-pink)';
+                addLog('Micro Z-Score extreme detected: ' + z);
+            } else {
+                zEl.style.color = 'var(--accent-blue)';
+                document.getElementById('signal-text').innerText = 'WAITING...';
+                document.getElementById('signal-text').style.color = 'var(--accent-blue)';
+            }
+        }
+
+        function addLog(msg) {
+            const log = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            const now = new Date();
+            const time = now.getHours().toString().padStart(2, '0') + ":" + 
+                         now.getMinutes().toString().padStart(2, '0') + ":" + 
+                         now.getSeconds().toString().padStart(2, '0');
+            entry.innerHTML = `<span class="log-time">${time}</span> ${msg}`;
+            log.prepend(entry);
+        }
+
+        setInterval(updateUI, 2000);
+    </script>
+</body>
+</html>

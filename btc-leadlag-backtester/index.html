@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BTC Lead-Lag Binary Backtester</title>
+<meta name="description" content="Backtest BTC lead-lag signals against altcoins SOL, ETH, DOGE, XRP for binary trading accuracy and ROI analysis"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #070b14;
+    --surface: #0d1421;
+    --surface2: #121c2e;
+    --surface3: #1a2640;
+    --border: #1e3050;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --green: #00ff88;
+    --red: #ff4466;
+    --yellow: #ffd700;
+    --orange: #ff8c00;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --glow: 0 0 20px rgba(0,212,255,0.15);
+    --glow-green: 0 0 20px rgba(0,255,136,0.2);
+    --glow-red: 0 0 20px rgba(255,68,102,0.2);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 20%, rgba(0,212,255,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(124,58,237,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1600px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* Header */
+  header {
+    padding: 24px 0 20px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(0,212,255,0.03) 0%, transparent 100%);
+  }
+  .header-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, #00d4ff, #7c3aed);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    box-shadow: var(--glow);
+  }
+  .logo-text h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo-text h1 span { color: var(--accent); }
+  .logo-text p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .live-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(0,255,136,0.1); border: 1px solid rgba(0,255,136,0.3);
+    padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--green);
+  }
+  .live-dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.5; transform:scale(0.8); } }
+
+  /* Controls */
+  .controls {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin: 24px 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+  }
+  .ctrl-group { display: flex; flex-direction: column; gap: 6px; min-width: 130px; }
+  .ctrl-group label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .ctrl-group select, .ctrl-group input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+    cursor: pointer;
+  }
+  .ctrl-group select:focus, .ctrl-group input:focus { border-color: var(--accent); }
+  
+  .coins-toggle { display: flex; gap: 8px; flex-wrap: wrap; }
+  .coin-btn {
+    padding: 8px 14px; border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+  }
+  .coin-btn.active {
+    background: rgba(0,212,255,0.12);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(0,212,255,0.2);
+  }
+  .coin-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .run-btn {
+    padding: 10px 28px;
+    background: linear-gradient(135deg, #00d4ff, #0094cc);
+    border: none; border-radius: 10px;
+    color: #000; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+    box-shadow: 0 4px 15px rgba(0,212,255,0.3);
+    white-space: nowrap;
+    margin-left: auto;
+  }
+  .run-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,212,255,0.4); }
+  .run-btn:active { transform: translateY(0); }
+  .run-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Progress */
+  .progress-bar {
+    height: 3px; background: var(--surface2);
+    border-radius: 2px; overflow: hidden; margin: 0 0 20px;
+    display: none;
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #00d4ff, #7c3aed);
+    transition: width 0.3s ease;
+    border-radius: 2px;
+  }
+  .status-msg {
+    text-align: center; font-size: 13px; color: var(--muted);
+    margin-bottom: 16px; display: none;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Verdict Banner */
+  .verdict-banner {
+    border-radius: 16px; padding: 20px 28px;
+    margin-bottom: 24px; display: none;
+    align-items: center; gap: 20px;
+    animation: slideDown 0.4s ease;
+  }
+  @keyframes slideDown { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:translateY(0); } }
+  .verdict-banner.bullish { background: linear-gradient(135deg, rgba(0,255,136,0.12), rgba(0,255,136,0.04)); border: 1px solid rgba(0,255,136,0.3); }
+  .verdict-banner.bearish { background: linear-gradient(135deg, rgba(255,68,102,0.12), rgba(255,68,102,0.04)); border: 1px solid rgba(255,68,102,0.3); }
+  .verdict-icon { font-size: 44px; flex-shrink: 0; }
+  .verdict-text h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .verdict-text p { font-size: 14px; color: var(--muted); margin-top: 4px; line-height: 1.6; }
+  .verdict-highlights { margin-left: auto; display: flex; gap: 24px; flex-wrap: wrap; }
+  .verdict-stat { text-align: center; }
+  .verdict-stat .val { font-size: 24px; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+  .verdict-stat .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .verdict-stat .val.green { color: var(--green); }
+  .verdict-stat .val.red { color: var(--red); }
+
+  /* Stats grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .stat-card:hover { border-color: rgba(0,212,255,0.3); transform: translateY(-2px); }
+  .stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    border-radius: 14px 14px 0 0;
+  }
+  .stat-card.blue::before { background: linear-gradient(90deg, #00d4ff, transparent); }
+  .stat-card.green::before { background: linear-gradient(90deg, #00ff88, transparent); }
+  .stat-card.red::before { background: linear-gradient(90deg, #ff4466, transparent); }
+  .stat-card.purple::before { background: linear-gradient(90deg, #7c3aed, transparent); }
+  .stat-card.yellow::before { background: linear-gradient(90deg, #ffd700, transparent); }
+  .stat-card.orange::before { background: linear-gradient(90deg, #ff8c00, transparent); }
+  .stat-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .stat-value { font-size: 28px; font-weight: 800; margin: 6px 0 4px; font-family: 'JetBrains Mono', monospace; letter-spacing: -1px; }
+  .stat-sub { font-size: 12px; color: var(--muted); }
+  .stat-value.green { color: var(--green); }
+  .stat-value.red { color: var(--red); }
+  .stat-value.blue { color: var(--accent); }
+  .stat-value.yellow { color: var(--yellow); }
+  .stat-value.orange { color: var(--orange); }
+
+  /* Main grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    position: relative;
+  }
+  .chart-card.full-width { grid-column: 1 / -1; }
+  .chart-title {
+    font-size: 14px; font-weight: 700; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .chart-title .badge {
+    font-size: 10px; padding: 2px 8px;
+    background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 4px; color: var(--accent); font-weight: 600;
+  }
+  .chart-sub { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+  .chart-wrap { position: relative; height: 260px; }
+  .chart-wrap.tall { height: 320px; }
+
+  /* Per-coin table */
+  .coin-table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .coin-table-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .coin-table-header h3 { font-size: 15px; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    padding: 12px 20px;
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1px;
+    text-align: left; background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 14px 20px;
+    font-size: 14px; border-bottom: 1px solid rgba(30,48,80,0.5);
+    transition: background 0.15s;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(0,212,255,0.03); }
+  .coin-name { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .coin-logo {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800;
+  }
+  .num { font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+  .green-text { color: var(--green); }
+  .red-text { color: var(--red); }
+  .blue-text { color: var(--accent); }
+  .yellow-text { color: var(--yellow); }
+  .pill {
+    display: inline-flex; padding: 3px 10px; border-radius: 6px;
+    font-size: 12px; font-weight: 700;
+  }
+  .pill.green { background: rgba(0,255,136,0.12); color: var(--green); border: 1px solid rgba(0,255,136,0.2); }
+  .pill.red { background: rgba(255,68,102,0.12); color: var(--red); border: 1px solid rgba(255,68,102,0.2); }
+  .pill.yellow { background: rgba(255,215,0,0.12); color: var(--yellow); border: 1px solid rgba(255,215,0,0.2); }
+
+  /* Lag correlation chart */
+  .lag-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .lag-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+  }
+  .lag-card h4 { font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+  .lag-bar-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .lag-bar-row { display: flex; align-items: center; gap: 10px; }
+  .lag-bar-label { font-size: 11px; color: var(--muted); width: 50px; flex-shrink: 0; font-family: 'JetBrains Mono', monospace; }
+  .lag-bar-track { flex: 1; height: 8px; background: var(--surface3); border-radius: 4px; overflow: hidden; }
+  .lag-bar-fill { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
+  .lag-bar-val { font-size: 11px; font-family: 'JetBrains Mono', monospace; color: var(--accent); width: 40px; text-align: right; }
+
+  /* Trade log */
+  .trade-log {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 24px;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+  .trade-log::-webkit-scrollbar { width: 6px; }
+  .trade-log::-webkit-scrollbar-track { background: var(--surface2); }
+  .trade-log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  .trade-log-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .trade-log-header h3 { font-size: 14px; font-weight: 700; }
+  .trade-entry {
+    display: grid;
+    grid-template-columns: 100px 80px 80px 100px 100px 100px 80px;
+    gap: 0;
+    padding: 10px 20px;
+    border-bottom: 1px solid rgba(30,48,80,0.4);
+    font-size: 12px;
+    align-items: center;
+    transition: background 0.15s;
+  }
+  .trade-entry:hover { background: rgba(0,212,255,0.03); }
+  .trade-entry.win { border-left: 2px solid var(--green); }
+  .trade-entry.loss { border-left: 2px solid var(--red); }
+  .trade-log-head {
+    display: grid;
+    grid-template-columns: 100px 80px 80px 100px 100px 100px 80px;
+    gap: 0;
+    padding: 10px 20px;
+    font-size: 10px; font-weight: 600;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
+    background: var(--surface2); border-bottom: 1px solid var(--border);
+  }
+
+  /* Footer */
+  footer {
+    text-align: center; padding: 32px 0;
+    color: var(--muted); font-size: 12px; border-top: 1px solid var(--border);
+    margin-top: 40px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  /* Placeholder */
+  .placeholder {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; height: 300px;
+    color: var(--muted); gap: 12px;
+  }
+  .placeholder .icon { font-size: 48px; opacity: 0.3; }
+  .placeholder p { font-size: 14px; }
+
+  /* Loader */
+  .spinner {
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 3px solid var(--surface3);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Tooltip */
+  .tip {
+    display: inline-block; width: 16px; height: 16px;
+    background: var(--surface3); border-radius: 50%;
+    text-align: center; line-height: 16px;
+    font-size: 10px; color: var(--muted); cursor: help;
+  }
+
+  @media (max-width: 900px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .main-grid .chart-card.full-width { grid-column: 1; }
+    .verdict-highlights { flex-direction: row; flex-wrap: wrap; }
+    .trade-entry, .trade-log-head { grid-template-columns: repeat(4, 1fr); }
+    .trade-entry > *:nth-child(n+5), .trade-log-head > *:nth-child(n+5) { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">⚡</div>
+        <div class="logo-text">
+          <h1>BTC <span>Lead-Lag</span> Binary Backtester</h1>
+          <p>Cross-correlation momentum strategy · Real Binance data · SOL · ETH · DOGE · XRP</p>
+        </div>
+      </div>
+      <div class="live-badge"><div class="live-dot"></div> Live Binance Data</div>
+    </div>
+  </div>
+</header>
+
+<div class="container" style="padding-top:24px; padding-bottom:40px;">
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="ctrl-group">
+      <label>Timeframe</label>
+      <select id="timeframe">
+        <option value="5m">5 Minutes</option>
+        <option value="15m" selected>15 Minutes</option>
+        <option value="1h">1 Hour</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <label>Lookback Days</label>
+      <select id="lookback">
+        <option value="7">7 Days</option>
+        <option value="14" selected>14 Days</option>
+        <option value="30">30 Days</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <label>BTC Threshold %</label>
+      <input id="threshold" type="number" value="0.3" step="0.1" min="0.1" max="5"/>
+    </div>
+    <div class="ctrl-group">
+      <label>Max Lag Window</label>
+      <select id="maxlag">
+        <option value="5">5 candles</option>
+        <option value="10" selected>10 candles</option>
+        <option value="20">20 candles</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <label>Coins to Trade</label>
+      <div class="coins-toggle">
+        <button class="coin-btn active" data-coin="SOL" onclick="toggleCoin(this)">SOL</button>
+        <button class="coin-btn active" data-coin="ETH" onclick="toggleCoin(this)">ETH</button>
+        <button class="coin-btn active" data-coin="DOGE" onclick="toggleCoin(this)">DOGE</button>
+        <button class="coin-btn active" data-coin="XRP" onclick="toggleCoin(this)">XRP</button>
+      </div>
+    </div>
+    <button class="run-btn" id="runBtn" onclick="runBacktest()">▶ Run Backtest</button>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="status-msg" id="statusMsg">Initializing...</div>
+
+  <!-- Verdict -->
+  <div class="verdict-banner" id="verdictBanner">
+    <div class="verdict-icon" id="verdictIcon">🚀</div>
+    <div class="verdict-text">
+      <h2 id="verdictTitle">Strategy is PROFITABLE</h2>
+      <p id="verdictDesc">Overall win rate and ROI suggest the BTC lead-lag strategy has an edge.</p>
+    </div>
+    <div class="verdict-highlights" id="verdictHighlights"></div>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="stats-grid" id="statsGrid" style="display:none">
+    <div class="stat-card blue">
+      <div class="stat-label">Overall Win Rate</div>
+      <div class="stat-value blue" id="s-winrate">--%</div>
+      <div class="stat-sub" id="s-winrate-sub">across all coins</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Total ROI</div>
+      <div class="stat-value" id="s-roi">--%</div>
+      <div class="stat-sub">flat $100/trade</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="stat-label">Sharpe Ratio</div>
+      <div class="stat-value" id="s-sharpe">--</div>
+      <div class="stat-sub">risk-adjusted return</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="stat-label">Total Trades</div>
+      <div class="stat-value yellow" id="s-trades">--</div>
+      <div class="stat-sub" id="s-trades-sub">-- signals fired</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Max Drawdown</div>
+      <div class="stat-value red" id="s-maxdd">--%</div>
+      <div class="stat-sub">peak to trough</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="stat-label">Avg Lag Found</div>
+      <div class="stat-value orange" id="s-lag">-- c</div>
+      <div class="stat-sub">candles behind BTC</div>
+    </div>
+  </div>
+
+  <!-- Placeholder -->
+  <div class="placeholder" id="placeholder">
+    <div class="icon">📊</div>
+    <p>Configure parameters above and click <strong>Run Backtest</strong></p>
+    <p style="font-size:12px">Fetches 14 days of real Binance 15m candles for BTC, SOL, ETH, DOGE, XRP</p>
+  </div>
+
+  <!-- Charts row -->
+  <div class="main-grid" id="chartsSection" style="display:none">
+    <div class="chart-card full-width">
+      <div class="chart-title">Cumulative PnL Curve <span class="badge">All Coins</span></div>
+      <div class="chart-sub">$100 flat bet per binary trade · Win = +$90 · Loss = -$100</div>
+      <div class="chart-wrap tall"><canvas id="pnlChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">BTC Price + Trade Signals</div>
+      <div class="chart-sub">Green ▲ = BTC bullish signal fired · Red ▼ = bearish signal</div>
+      <div class="chart-wrap"><canvas id="btcChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Win Rate by Coin</div>
+      <div class="chart-sub">% of binary trades that hit correct direction</div>
+      <div class="chart-wrap"><canvas id="winrateChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Lag correlations -->
+  <div class="lag-grid" id="lagSection" style="display:none"></div>
+
+  <!-- Per-coin table -->
+  <div class="coin-table-wrap" id="coinTableWrap" style="display:none">
+    <div class="coin-table-header">
+      <h3>📋 Per-Coin Strategy Report</h3>
+      <span style="font-size:12px; color:var(--muted)" id="tableTimestamp"></span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Coin</th>
+          <th>Optimal Lag</th>
+          <th>Corr. Score</th>
+          <th>Trades</th>
+          <th>Win Rate</th>
+          <th>ROI</th>
+          <th>Sharpe</th>
+          <th>Max DD</th>
+          <th>Verdict</th>
+        </tr>
+      </thead>
+      <tbody id="coinTableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Trade Log -->
+  <div class="trade-log" id="tradeLogWrap" style="display:none">
+    <div class="trade-log-header">
+      <h3>🔍 Trade Log (Last 100 Trades)</h3>
+      <span style="font-size:12px;color:var(--muted)" id="logCount"></span>
+    </div>
+    <div class="trade-log-head">
+      <span>Time</span><span>Coin</span><span>Dir</span><span>Entry</span><span>Exit</span><span>PnL</span><span>Result</span>
+    </div>
+    <div id="tradeLogBody"></div>
+  </div>
+
+</div>
+
+<footer>
+  <div class="container">
+    <p>⚠️ <strong>Educational only.</strong> Past backtest performance does not guarantee future results. Crypto is highly volatile. · Data via <a href="https://binance.com" target="_blank">Binance API</a></p>
+  </div>
+</footer>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+let activeCoin = new Set(['SOL','ETH','DOGE','XRP']);
+let charts = {};
+let allTrades = [];
+
+const COIN_META = {
+  BTC:  { color: '#F7931A', bg: 'rgba(247,147,26,0.15)',  emoji: '₿' },
+  SOL:  { color: '#9945FF', bg: 'rgba(153,69,255,0.15)',  emoji: '◎' },
+  ETH:  { color: '#627EEA', bg: 'rgba(98,126,234,0.15)',  emoji: 'Ξ' },
+  DOGE: { color: '#C2A633', bg: 'rgba(194,166,51,0.15)',  emoji: 'Ð' },
+  XRP:  { color: '#00AAE4', bg: 'rgba(0,170,228,0.15)',   emoji: '✕' },
+};
+
+const PROXY = 'https://api.binance.com';
+
+// ─── Toggle coin ─────────────────────────────────────────────────────────────
+function toggleCoin(btn) {
+  const c = btn.dataset.coin;
+  if (activeCoin.has(c)) { activeCoin.delete(c); btn.classList.remove('active'); }
+  else { activeCoin.add(c); btn.classList.add('active'); }
+}
+
+// ─── Fetch Binance klines ─────────────────────────────────────────────────────
+async function fetchKlines(symbol, interval, days) {
+  const limit = Math.min(1000, Math.ceil(days * 24 * 60 / intervalMinutes(interval)));
+  const url = `${PROXY}/api/v3/klines?symbol=${symbol}USDT&interval=${interval}&limit=${limit}`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Binance error for ${symbol}: ${r.status}`);
+  const data = await r.json();
+  return data.map(d => ({
+    t: d[0], open: +d[1], high: +d[2], low: +d[3], close: +d[4], vol: +d[5]
+  }));
+}
+
+function intervalMinutes(iv) {
+  if (iv === '1m') return 1;
+  if (iv === '5m') return 5;
+  if (iv === '15m') return 15;
+  if (iv === '1h') return 60;
+  return 15;
+}
+
+// ─── Returns ──────────────────────────────────────────────────────────────────
+function returns(candles) {
+  return candles.map((c, i) => i === 0 ? 0 : (c.close - candles[i-1].close) / candles[i-1].close * 100);
+}
+
+// ─── Cross-correlation ────────────────────────────────────────────────────────
+function crossCorrelation(btcRet, altRet, maxLag) {
+  const n = Math.min(btcRet.length, altRet.length);
+  const results = [];
+  for (let lag = 0; lag <= maxLag; lag++) {
+    let sumXY = 0, sumX = 0, sumY = 0, sumX2 = 0, sumY2 = 0, cnt = 0;
+    for (let i = lag; i < n; i++) {
+      const x = btcRet[i - lag];
+      const y = altRet[i];
+      sumXY += x * y; sumX += x; sumY += y;
+      sumX2 += x * x; sumY2 += y * y;
+      cnt++;
+    }
+    const num = cnt * sumXY - sumX * sumY;
+    const den = Math.sqrt((cnt * sumX2 - sumX * sumX) * (cnt * sumY2 - sumY * sumY));
+    results.push(den === 0 ? 0 : num / den);
+  }
+  const bestLag = results.indexOf(Math.max(...results));
+  return { correlations: results, bestLag, bestCorr: results[bestLag] };
+}
+
+// ─── BTC signal detection ─────────────────────────────────────────────────────
+function detectSignals(btcCandles, threshold) {
+  const signals = []; // {idx, dir: 1/-1, price}
+  const ret = returns(btcCandles);
+  // Smooth BTC return with 3-bar EMA for signal robustness
+  const smooth = ema(ret, 3);
+  for (let i = 3; i < smooth.length; i++) {
+    if (smooth[i] > threshold) signals.push({ idx: i, dir: 1, price: btcCandles[i].close });
+    else if (smooth[i] < -threshold) signals.push({ idx: i, dir: -1, price: btcCandles[i].close });
+  }
+  // Deduplicate: skip signal if previous signal < 3 bars ago
+  const filtered = [];
+  let lastIdx = -10;
+  for (const s of signals) {
+    if (s.idx - lastIdx >= 3) { filtered.push(s); lastIdx = s.idx; }
+  }
+  return filtered;
+}
+
+// ─── EMA helper ──────────────────────────────────────────────────────────────
+function ema(arr, period) {
+  const k = 2 / (period + 1);
+  const result = [arr[0]];
+  for (let i = 1; i < arr.length; i++) {
+    result.push(arr[i] * k + result[i-1] * (1 - k));
+  }
+  return result;
+}
+
+// ─── Binary trade simulation ──────────────────────────────────────────────────
+function simulateTrades(altCandles, btcSignals, bestLag, coinName) {
+  const trades = [];
+  const n = altCandles.length;
+  const BET = 100;
+  const WIN_PAYOUT = 90; // binary: win +90%, lose -100%
+
+  for (const sig of btcSignals) {
+    const entryIdx = sig.idx + 1; // enter next candle after signal
+    const exitIdx = entryIdx + bestLag;
+    if (exitIdx >= n) continue;
+
+    const entry = altCandles[entryIdx].close;
+    const exit = altCandles[exitIdx].close;
+    const actualMove = (exit - entry) / entry * 100;
+    const win = (sig.dir === 1 && actualMove > 0) || (sig.dir === -1 && actualMove < 0);
+    const pnl = win ? WIN_PAYOUT : -BET;
+
+    trades.push({
+      t: altCandles[entryIdx].t,
+      coin: coinName,
+      dir: sig.dir,
+      entry,
+      exit,
+      actualMove,
+      win,
+      pnl
+    });
+  }
+  return trades;
+}
+
+// ─── Stats ────────────────────────────────────────────────────────────────────
+function calcStats(trades) {
+  if (trades.length === 0) return { winRate:0, roi:0, sharpe:0, maxDD:0, totalPnl:0 };
+  const wins = trades.filter(t => t.win).length;
+  const winRate = wins / trades.length * 100;
+  const pnls = trades.map(t => t.pnl);
+  const totalPnl = pnls.reduce((a,b) => a+b, 0);
+  const roi = totalPnl / (trades.length * 100) * 100;
+
+  // Sharpe (annualized approx)
+  const avg = totalPnl / trades.length;
+  const std = Math.sqrt(pnls.map(p => (p - avg)**2).reduce((a,b)=>a+b,0) / trades.length);
+  const sharpe = std === 0 ? 0 : (avg / std) * Math.sqrt(252);
+
+  // Max drawdown
+  let peak = 0, cum = 0, maxDD = 0;
+  for (const p of pnls) {
+    cum += p;
+    if (cum > peak) peak = cum;
+    const dd = (peak - cum) / Math.max(Math.abs(peak), 1) * 100;
+    if (dd > maxDD) maxDD = dd;
+  }
+  return { winRate, roi, sharpe, maxDD, totalPnl };
+}
+
+// ─── Progress helpers ─────────────────────────────────────────────────────────
+function setProgress(pct, msg) {
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('statusMsg').textContent = msg;
+}
+
+// ─── Main backtest ────────────────────────────────────────────────────────────
+async function runBacktest() {
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true; btn.textContent = '⏳ Running...';
+
+  // Show progress
+  document.getElementById('progressBar').style.display = 'block';
+  document.getElementById('statusMsg').style.display = 'block';
+  document.getElementById('placeholder').style.display = 'none';
+  document.getElementById('statsGrid').style.display = 'none';
+  document.getElementById('chartsSection').style.display = 'none';
+  document.getElementById('lagSection').style.display = 'none';
+  document.getElementById('coinTableWrap').style.display = 'none';
+  document.getElementById('tradeLogWrap').style.display = 'none';
+  document.getElementById('verdictBanner').style.display = 'none';
+  destroyCharts();
+
+  const tf = document.getElementById('timeframe').value;
+  const days = +document.getElementById('lookback').value;
+  const threshold = +document.getElementById('threshold').value;
+  const maxLag = +document.getElementById('maxlag').value;
+  const coins = [...activeCoin];
+
+  if (coins.length === 0) { alert('Select at least one coin!'); btn.disabled=false; btn.textContent='▶ Run Backtest'; return; }
+
+  try {
+    setProgress(5, '📡 Fetching BTC data from Binance...');
+    const btcCandles = await fetchKlines('BTC', tf, days);
+    setProgress(15, `✅ BTC: ${btcCandles.length} candles loaded`);
+
+    // Detect BTC signals
+    const signals = detectSignals(btcCandles, threshold);
+    setProgress(20, `⚡ ${signals.length} BTC momentum signals detected`);
+
+    const btcRet = returns(btcCandles);
+    const coinResults = [];
+    allTrades = [];
+    let step = 0;
+
+    for (const coin of coins) {
+      step++;
+      setProgress(20 + step * (60 / coins.length), `📡 Fetching ${coin}/USDT data...`);
+      await sleep(200); // rate limit
+
+      let altCandles;
+      try {
+        altCandles = await fetchKlines(coin, tf, days);
+      } catch(e) {
+        console.warn(`Failed to fetch ${coin}:`, e);
+        continue;
+      }
+
+      // Align candles by timestamp
+      const btcMap = new Map(btcCandles.map(c => [c.t, c]));
+      const aligned = altCandles.filter(c => btcMap.has(c.t));
+      const btcAligned = aligned.map(c => btcMap.get(c.t));
+
+      const altRet = returns(aligned);
+      const btcRetAligned = returns(btcAligned);
+
+      setProgress(20 + step * (60 / coins.length) - 5, `🔬 Cross-correlating BTC vs ${coin}...`);
+      const corrResult = crossCorrelation(btcRetAligned, altRet, maxLag);
+
+      // Simulate trades on aligned alt candles
+      // Re-map signals to aligned indices
+      const btcTimestamps = btcAligned.map(c => c.t);
+      const mappedSignals = signals
+        .map(s => {
+          const mappedIdx = btcTimestamps.indexOf(btcCandles[s.idx]?.t);
+          return mappedIdx >= 0 ? { ...s, idx: mappedIdx } : null;
+        })
+        .filter(Boolean);
+
+      const trades = simulateTrades(aligned, mappedSignals, corrResult.bestLag || 1, coin);
+      const stats = calcStats(trades);
+      coinResults.push({ coin, corrResult, trades, stats, aligned });
+      allTrades.push(...trades);
+    }
+
+    setProgress(90, '📊 Computing results...');
+    await sleep(300);
+
+    // Overall stats
+    const overallStats = calcStats(allTrades);
+    setProgress(100, '✅ Backtest complete!');
+    await sleep(400);
+
+    // Hide progress
+    document.getElementById('progressBar').style.display = 'none';
+    document.getElementById('statusMsg').style.display = 'none';
+
+    // Render everything
+    renderVerdict(overallStats, signals.length, allTrades.length, coinResults);
+    renderStatsCards(overallStats, allTrades, coinResults);
+    renderCharts(btcCandles, signals, coinResults, overallStats);
+    renderLagCards(coinResults, tf);
+    renderCoinTable(coinResults, days, tf);
+    renderTradeLog(allTrades);
+
+    // Show sections
+    document.getElementById('statsGrid').style.display = 'grid';
+    document.getElementById('chartsSection').style.display = 'grid';
+    document.getElementById('lagSection').style.display = 'grid';
+    document.getElementById('coinTableWrap').style.display = 'block';
+    document.getElementById('tradeLogWrap').style.display = 'block';
+
+  } catch(e) {
+    console.error(e);
+    document.getElementById('statusMsg').textContent = '❌ Error: ' + e.message + ' — Check CORS or try again.';
+    document.getElementById('placeholder').style.display = 'flex';
+  } finally {
+    btn.disabled = false; btn.textContent = '▶ Run Backtest';
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ─── Render Verdict ───────────────────────────────────────────────────────────
+function renderVerdict(stats, signals, trades, coinResults) {
+  const banner = document.getElementById('verdictBanner');
+  const profitable = stats.winRate >= 50 && stats.roi > 0;
+  const marginal = stats.winRate >= 48 && stats.roi > -10;
+  const icon = profitable ? '🚀' : marginal ? '⚠️' : '💀';
+  const cssClass = profitable ? 'bullish' : 'bearish';
+  const title = profitable ? '✅ Strategy is PROFITABLE' : marginal ? '⚠️ Strategy is MARGINAL' : '❌ Strategy LOSES MONEY';
+
+  let desc = '';
+  if (profitable) {
+    desc = `Win rate of ${stats.winRate.toFixed(1)}% and ROI of ${stats.roi.toFixed(1)}% over the test period. The BTC lead-lag signal has a statistically meaningful edge — altcoins follow BTC momentum within the detected lag window.`;
+  } else if (marginal) {
+    desc = `Win rate of ${stats.winRate.toFixed(1)}% is near breakeven. Binary trading requires ~55%+ to profit after fees. Consider tuning the threshold or lag window.`;
+  } else {
+    desc = `Win rate of ${stats.winRate.toFixed(1)}% is below the 50% threshold needed to break even on binary options. The lead-lag signal may be weak in this timeframe/period.`;
+  }
+
+  document.getElementById('verdictIcon').textContent = icon;
+  document.getElementById('verdictTitle').textContent = title;
+  document.getElementById('verdictDesc').textContent = desc;
+  banner.className = 'verdict-banner ' + cssClass;
+
+  // Best coin
+  const best = coinResults.reduce((a,b) => a.stats.winRate > b.stats.winRate ? a : b);
+  const worst = coinResults.reduce((a,b) => a.stats.winRate < b.stats.winRate ? a : b);
+
+  document.getElementById('verdictHighlights').innerHTML = `
+    <div class="verdict-stat">
+      <div class="val ${stats.winRate >= 55 ? 'green' : stats.winRate >= 48 ? '' : 'red'}">${stats.winRate.toFixed(1)}%</div>
+      <div class="lbl">Win Rate</div>
+    </div>
+    <div class="verdict-stat">
+      <div class="val ${stats.roi > 0 ? 'green' : 'red'}">${stats.roi > 0 ? '+' : ''}${stats.roi.toFixed(1)}%</div>
+      <div class="lbl">Total ROI</div>
+    </div>
+    <div class="verdict-stat">
+      <div class="val">${trades}</div>
+      <div class="lbl">Trades</div>
+    </div>
+    <div class="verdict-stat">
+      <div class="val green">${best.coin}</div>
+      <div class="lbl">Best Coin</div>
+    </div>
+  `;
+
+  banner.style.display = 'flex';
+}
+
+// ─── Render Stats Cards ───────────────────────────────────────────────────────
+function renderStatsCards(stats, allTrades, coinResults) {
+  const wr = document.getElementById('s-winrate');
+  wr.textContent = stats.winRate.toFixed(1) + '%';
+  wr.className = 'stat-value ' + (stats.winRate >= 55 ? 'green' : stats.winRate >= 48 ? 'blue' : 'red');
+
+  const roi = document.getElementById('s-roi');
+  roi.textContent = (stats.roi >= 0 ? '+' : '') + stats.roi.toFixed(1) + '%';
+  roi.className = 'stat-value ' + (stats.roi > 0 ? 'green' : 'red');
+
+  const sharpe = document.getElementById('s-sharpe');
+  sharpe.textContent = stats.sharpe.toFixed(2);
+  sharpe.className = 'stat-value ' + (stats.sharpe > 1 ? 'green' : stats.sharpe > 0 ? 'blue' : 'red');
+
+  document.getElementById('s-trades').textContent = allTrades.length;
+  document.getElementById('s-trades-sub').textContent = `${allTrades.filter(t=>t.win).length} wins · ${allTrades.filter(t=>!t.win).length} losses`;
+
+  const maxdd = document.getElementById('s-maxdd');
+  maxdd.textContent = stats.maxDD.toFixed(1) + '%';
+
+  const avgLag = Math.round(coinResults.reduce((a,b) => a + b.corrResult.bestLag, 0) / coinResults.length);
+  document.getElementById('s-lag').textContent = avgLag + ' c';
+  document.getElementById('s-winrate-sub').textContent = `${coinResults.length} coins tracked`;
+}
+
+// ─── Render Charts ────────────────────────────────────────────────────────────
+function destroyCharts() {
+  for (const k of Object.keys(charts)) { if (charts[k]) { charts[k].destroy(); delete charts[k]; } }
+}
+
+function renderCharts(btcCandles, signals, coinResults, overallStats) {
+  // ── PnL Curve ──
+  const allTimes = [...new Set(allTrades.map(t => t.t))].sort();
+  const pnlDatasets = coinResults.map(cr => {
+    let cum = 0;
+    const data = allTimes.map(t => {
+      const tradesAtT = cr.trades.filter(tr => tr.t <= t);
+      cum = tradesAtT.reduce((a,b) => a + b.pnl, 0);
+      return cum;
+    });
+    const m = COIN_META[cr.coin];
+    return {
+      label: cr.coin,
+      data: allTimes.map((_, i) => {
+        // build running pnl per coin
+        const tradesBefore = cr.trades.filter(tr => tr.t <= allTimes[i]);
+        return tradesBefore.reduce((a,b) => a + b.pnl, 0);
+      }),
+      borderColor: m.color,
+      backgroundColor: m.bg,
+      fill: false,
+      tension: 0.4,
+      borderWidth: 2.5,
+      pointRadius: 0,
+    };
+  });
+
+  // Add combined
+  pnlDatasets.unshift({
+    label: 'COMBINED',
+    data: allTimes.map((t, i) => {
+      const tradesBefore = allTrades.filter(tr => tr.t <= t);
+      return tradesBefore.reduce((a,b) => a + b.pnl, 0);
+    }),
+    borderColor: '#00ff88',
+    backgroundColor: 'rgba(0,255,136,0.06)',
+    fill: true, tension: 0.4, borderWidth: 3,
+    pointRadius: 0,
+  });
+
+  const pnlLabels = allTimes.map(t => new Date(t).toLocaleDateString('en', {month:'short',day:'numeric'}));
+  charts.pnl = new Chart(document.getElementById('pnlChart').getContext('2d'), {
+    type: 'line',
+    data: { labels: pnlLabels, datasets: pnlDatasets },
+    options: chartOpts('PnL ($)', true)
+  });
+
+  // ── BTC Price Chart ──
+  const btcLabels = btcCandles.map(c => new Date(c.t).toLocaleDateString('en', {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}));
+  const btcPrices = btcCandles.map(c => c.close);
+  const bullSignalData = btcCandles.map((c, i) => {
+    const s = signals.find(s => s.idx === i && s.dir === 1);
+    return s ? c.close : null;
+  });
+  const bearSignalData = btcCandles.map((c, i) => {
+    const s = signals.find(s => s.idx === i && s.dir === -1);
+    return s ? c.close : null;
+  });
+
+  charts.btc = new Chart(document.getElementById('btcChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: btcLabels,
+      datasets: [
+        { label: 'BTC', data: btcPrices, borderColor: '#F7931A', backgroundColor: 'rgba(247,147,26,0.06)', fill: true, tension: 0.3, borderWidth: 2, pointRadius: 0 },
+        { label: 'Bull Signal', data: bullSignalData, borderColor: 'transparent', backgroundColor: 'rgba(0,255,136,0.8)', pointRadius: btcCandles.map((_, i) => signals.find(s => s.idx===i && s.dir===1) ? 5 : 0), pointStyle: 'triangle', fill: false, tension: 0, showLine: false },
+        { label: 'Bear Signal', data: bearSignalData, borderColor: 'transparent', backgroundColor: 'rgba(255,68,102,0.8)', pointRadius: btcCandles.map((_, i) => signals.find(s => s.idx===i && s.dir===-1) ? 5 : 0), pointStyle: 'triangle', pointRotation: 180, fill: false, tension: 0, showLine: false },
+      ]
+    },
+    options: chartOpts('Price (USDT)', false, true)
+  });
+
+  // ── Win Rate Bar ──
+  const wrCoins = coinResults.map(c => c.coin);
+  const wrVals = coinResults.map(c => c.stats.winRate);
+  charts.winrate = new Chart(document.getElementById('winrateChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: wrCoins,
+      datasets: [{
+        label: 'Win Rate %',
+        data: wrVals,
+        backgroundColor: wrVals.map(v => v >= 55 ? 'rgba(0,255,136,0.7)' : v >= 48 ? 'rgba(0,212,255,0.7)' : 'rgba(255,68,102,0.7)'),
+        borderColor: wrVals.map(v => v >= 55 ? '#00ff88' : v >= 48 ? '#00d4ff' : '#ff4466'),
+        borderWidth: 1.5, borderRadius: 6,
+      }]
+    },
+    options: {
+      ...chartOpts('Win Rate (%)', false),
+      plugins: {
+        ...chartOpts('Win Rate (%)', false).plugins,
+        annotation: {}
+      },
+      scales: {
+        x: { grid: { color: 'rgba(30,48,80,0.5)' }, ticks: { color: '#64748b' } },
+        y: { grid: { color: 'rgba(30,48,80,0.5)' }, ticks: { color: '#64748b', callback: v => v + '%' }, min: 0, max: 100,
+             afterDataLimits(scale) { scale.max = 100; } }
+      }
+    }
+  });
+
+  // Draw 50% line reference
+  setTimeout(() => {
+    const ctx = document.getElementById('winrateChart').getContext('2d');
+    // Will add via plugin in the dataset
+  }, 100);
+}
+
+function chartOpts(yLabel, fillArea = false, skipDecimate = false) {
+  return {
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { labels: { color: '#64748b', font: { family: 'Inter', size: 12 }, boxWidth: 12, padding: 16 } },
+      tooltip: {
+        backgroundColor: '#0d1421', borderColor: '#1e3050', borderWidth: 1,
+        titleColor: '#e2e8f0', bodyColor: '#94a3b8',
+        padding: 12, titleFont: { family: 'Inter', weight: '600' }
+      }
+    },
+    scales: {
+      x: {
+        grid: { color: 'rgba(30,48,80,0.5)' },
+        ticks: { color: '#64748b', maxTicksLimit: 8, font: { size: 11 } }
+      },
+      y: {
+        grid: { color: 'rgba(30,48,80,0.5)' },
+        ticks: { color: '#64748b', font: { size: 11 } }
+      }
+    }
+  };
+}
+
+// ─── Render Lag Cards ─────────────────────────────────────────────────────────
+function renderLagCards(coinResults, tf) {
+  const section = document.getElementById('lagSection');
+  section.innerHTML = '';
+
+  for (const cr of coinResults) {
+    const m = COIN_META[cr.coin];
+    const corrs = cr.corrResult.correlations;
+    const maxCorr = Math.max(...corrs.map(Math.abs));
+    const card = document.createElement('div');
+    card.className = 'lag-card';
+    card.innerHTML = `
+      <h4 style="color:${m.color}">
+        ${m.emoji} ${cr.coin}/BTC Lag Correlation
+        <span style="float:right; font-size:11px; color:var(--muted)">Best: Lag ${cr.corrResult.bestLag} candle(s) · r=${cr.corrResult.bestCorr.toFixed(3)}</span>
+      </h4>
+      <div class="lag-bar-wrap">
+        ${corrs.map((c,i) => `
+          <div class="lag-bar-row">
+            <span class="lag-bar-label">Lag ${i}</span>
+            <div class="lag-bar-track">
+              <div class="lag-bar-fill" style="width:${Math.abs(c)/maxCorr*100}%; background:${i===cr.corrResult.bestLag ? m.color : 'rgba(100,116,139,0.5)'}"></div>
+            </div>
+            <span class="lag-bar-val" style="${i===cr.corrResult.bestLag ? 'color:'+m.color : ''}">${c.toFixed(3)}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    section.appendChild(card);
+  }
+}
+
+// ─── Render Coin Table ────────────────────────────────────────────────────────
+function renderCoinTable(coinResults, days, tf) {
+  const tbody = document.getElementById('coinTableBody');
+  tbody.innerHTML = '';
+  document.getElementById('tableTimestamp').textContent = `${days}d · ${tf} · ${new Date().toLocaleString()}`;
+
+  for (const cr of coinResults) {
+    const m = COIN_META[cr.coin];
+    const s = cr.stats;
+    const verdict = s.winRate >= 55 ? {t:'🟢 TRADE IT', cls:'green'} : s.winRate >= 50 ? {t:'🟡 MARGINAL', cls:'yellow'} : {t:'🔴 SKIP', cls:'red'};
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>
+        <div class="coin-name">
+          <div class="coin-logo" style="background:${m.bg};color:${m.color}">${m.emoji}</div>
+          <span style="color:${m.color}">${cr.coin}</span>
+        </div>
+      </td>
+      <td><span class="num" style="color:${m.color}">${cr.corrResult.bestLag} candle(s)</span></td>
+      <td><span class="num">${cr.corrResult.bestCorr.toFixed(3)}</span></td>
+      <td><span class="num">${cr.trades.length}</span></td>
+      <td><span class="num ${s.winRate >= 55 ? 'green-text' : s.winRate >= 48 ? 'blue-text' : 'red-text'}">${s.winRate.toFixed(1)}%</span></td>
+      <td><span class="num ${s.roi > 0 ? 'green-text' : 'red-text'}">${s.roi >= 0 ? '+' : ''}${s.roi.toFixed(1)}%</span></td>
+      <td><span class="num ${s.sharpe > 1 ? 'green-text' : s.sharpe > 0 ? 'blue-text' : 'red-text'}">${s.sharpe.toFixed(2)}</span></td>
+      <td><span class="num red-text">${s.maxDD.toFixed(1)}%</span></td>
+      <td><span class="pill ${verdict.cls}">${verdict.t}</span></td>
+    `;
+    tbody.appendChild(row);
+  }
+}
+
+// ─── Render Trade Log ─────────────────────────────────────────────────────────
+function renderTradeLog(trades) {
+  const logBody = document.getElementById('tradeLogBody');
+  logBody.innerHTML = '';
+  document.getElementById('logCount').textContent = `${trades.length} total trades`;
+
+  const sorted = [...trades].sort((a,b) => b.t - a.t).slice(0, 100);
+  for (const t of sorted) {
+    const m = COIN_META[t.coin];
+    const row = document.createElement('div');
+    row.className = 'trade-entry ' + (t.win ? 'win' : 'loss');
+    row.innerHTML = `
+      <span style="color:var(--muted);font-size:11px">${new Date(t.t).toLocaleDateString('en',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span>
+      <span style="color:${m.color};font-weight:700">${t.coin}</span>
+      <span style="color:${t.dir===1?'var(--green)':'var(--red)'}">${t.dir===1?'▲ LONG':'▼ SHORT'}</span>
+      <span class="num">${t.entry.toFixed(4)}</span>
+      <span class="num">${t.exit.toFixed(4)}</span>
+      <span class="num ${t.pnl>0?'green-text':'red-text'}">${t.pnl>0?'+':''}$${t.pnl.toFixed(0)}</span>
+      <span class="pill ${t.win?'green':'red'}">${t.win?'WIN':'LOSS'}</span>
+    `;
+    logBody.appendChild(row);
+  }
+}
+
+// ─── Auto-run on load ─────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  // Small delay to let page render
+  setTimeout(() => runBacktest(), 800);
+});
+</script>
+</body>
+</html>

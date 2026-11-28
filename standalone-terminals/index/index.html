@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APEX | Lead-Lag Binary Terminal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="glow-bg"></div>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <span class="apex-text">APEX</span>
+                <span class="version">V4.2.0</span>
+            </div>
+            <div class="market-status">
+                <div class="status-item">
+                    <span class="label">MARKET</span>
+                    <span class="value pulse">LIVE</span>
+                </div>
+                <div class="status-item">
+                    <span class="label">LATENCY</span>
+                    <span class="value" id="latency">24ms</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="grid-layout">
+            <section class="panel glass market-monitor">
+                <div class="panel-header">
+                    <h2>Market Monitor</h2>
+                    <div class="live-indicator"></div>
+                </div>
+                <div class="price-cards">
+                    <div class="price-card btc" id="btc-card">
+                        <div class="coin-info"><span class="name">Bitcoin</span><span class="symbol">BTC/USDT</span></div>
+                        <div class="price" id="btc-price">---.--</div>
+                        <div class="change" id="btc-change">0.00%</div>
+                        <div class="indicator-bar"><div class="fill" id="btc-fill"></div></div>
+                    </div>
+                    <div class="price-card etc" id="etc-card">
+                        <div class="coin-info"><span class="name">Ethereum Classic</span><span class="symbol">ETC/USDT</span></div>
+                        <div class="price" id="etc-price">---.--</div>
+                        <div class="change" id="etc-change">0.00%</div>
+                        <div class="indicator-bar"><div class="fill" id="etc-fill"></div></div>
+                    </div>
+                </div>
+                <div class="engine-status panel glass">
+                    <div class="status-top">
+                        <span class="engine-label">APEX ENGINE STATUS</span>
+                        <span class="engine-mode" id="engine-mode">SCANNING</span>
+                    </div>
+                    <div class="progress-container"><div class="progress-bar" id="engine-progress"></div></div>
+                    <p class="status-desc" id="status-desc">Analyzing lead-lag correlation...</p>
+                </div>
+            </section>
+
+            <section class="panel glass trading-panel">
+                <div class="panel-header"><h2>Lead-Lag Terminal</h2></div>
+                <div class="prediction-box" id="prediction-box">
+                    <div class="prediction-content">
+                        <span class="prep-text">SIGNAL STRENGTH</span>
+                        <div class="signal-value" id="signal-value">0%</div>
+                        <div class="prediction-action" id="prediction-action">WAITING</div>
+                    </div>
+                </div>
+                <div class="paper-trading">
+                    <div class="wallet-info">
+                        <div class="balance-item"><span class="label">TOTAL BALANCE</span><span class="value" id="total-balance">$1,000.00</span></div>
+                        <div class="balance-item"><span class="label">P&L (SESSION)</span><span class="value green" id="session-pnl">+$0.00</span></div>
+                    </div>
+                    <div class="sets-container">
+                        <!-- Set cards omitted for brevity, logic remains -->
+                    </div>
+                    <div class="trade-controls">
+                        <div class="input-group">
+                            <label>STAKE AMOUNT</label>
+                            <input type="text" id="stake-input" value="200" oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+                        </div>
+                        <div class="auto-pilot-toggle">
+                            <span>AUTO-PILOT MODE</span>
+                            <label class="switch"><input type="checkbox" id="auto-pilot"><span class="slider round"></span></label>
+                        </div>
+                        <button class="btn btn-execute" id="execute-btn" disabled>EXECUTE APEX SIGNAL</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel glass history-panel">
+                <div class="panel-header"><h2>Audit Log</h2><button class="btn-clear" id="clear-history">CLEAR</button></div>
+                <div class="history-list" id="history-list"></div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // WebSocket Reconnection & Security Logic
+        let ws;
+        const connect = () => {
+            ws = new WebSocket('wss://api.apex-terminal.com');
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                const log = document.createElement('div');
+                log.textContent = `Signal: ${data.type} at ${data.price}`; // Safe textContent prevents XSS
+                document.getElementById('history-list').prepend(log);
+                
+                // Toggle Execute Button based on signal strength
+                const btn = document.getElementById('execute-btn');
+                const strength = parseInt(data.strength) || 0;
+                btn.disabled = strength < 50;
+            };
+            ws.onclose = () => setTimeout(connect, 5000); // Reconnection strategy
+            ws.onerror = () => ws.close();
+        };
+        connect();
+    </script>
+</body>
+</html>

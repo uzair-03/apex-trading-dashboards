@@ -1,0 +1,195 @@
+:root {
+    --bg-dark: #05070a;
+    --card-bg: rgba(16, 20, 26, 0.8);
+    --neon-blue: #00d2ff;
+    --neon-green: #39ff14;
+    --neon-red: #ff3131;
+    --text-main: #e0e6ed;
+    --text-dim: #94a3b8;
+    --border-color: rgba(0, 210, 255, 0.2);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    font-family: 'Roboto Mono', monospace;
+    overflow-x: hidden;
+    background-image: 
+        radial-gradient(circle at 10% 20%, rgba(0, 210, 255, 0.05) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(57, 255, 20, 0.05) 0%, transparent 40%);
+}
+
+.dashboard-container {
+    padding: 2rem;
+    max-width: 1400px;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 2rem;
+}
+
+.logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--neon-blue);
+    text-shadow: 0 0 10px rgba(0, 210, 255, 0.5);
+}
+
+.logo span {
+    color: var(--text-main);
+}
+
+.system-status {
+    display: flex;
+    align-items: center;
+    font-size: 0.8rem;
+    color: var(--neon-green);
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    background-color: var(--neon-green);
+    border-radius: 50%;
+    margin-right: 10px;
+    box-shadow: 0 0 8px var(--neon-green);
+    animation: pulse 1.5s infinite;
+}
+
+.sensitivity-label {
+    background: rgba(0, 210, 255, 0.1);
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+    font-size: 0.8rem;
+    color: var(--neon-blue);
+}
+
+#ticker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.5rem;
+    flex-grow: 1;
+}
+
+.ticker-card {
+    background: var(--card-bg);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.5rem;
+    position: relative;
+    transition: all 0.3s ease;
+    overflow: hidden;
+}
+
+.ticker-card:hover {
+    border-color: var(--neon-blue);
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0, 210, 255, 0.1);
+}
+
+.ticker-card.move-up {
+    animation: flash-green 0.5s ease-out;
+}
+
+.ticker-card.move-down {
+    animation: flash-red 0.5s ease-out;
+}
+
+.symbol-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+}
+
+.symbol-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.price-main {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.change-percent {
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.change-percent.positive { color: var(--neon-green); }
+.change-percent.negative { color: var(--neon-red); }
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.metric-box {
+    display: flex;
+    flex-direction: column;
+}
+
+.metric-label {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    margin-bottom: 2px;
+}
+
+.metric-value {
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+footer {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.4; }
+    100% { opacity: 1; }
+}
+
+@keyframes flash-green {
+    0% { box-shadow: inset 0 0 0 0 rgba(57, 255, 20, 0); }
+    50% { box-shadow: inset 0 0 20px 0 rgba(57, 255, 20, 0.3); border-color: var(--neon-green); }
+    100% { box-shadow: inset 0 0 0 0 rgba(57, 255, 20, 0); }
+}
+
+@keyframes flash-red {
+    0% { box-shadow: inset 0 0 0 0 rgba(255, 49, 49, 0); }
+    50% { box-shadow: inset 0 0 20px 0 rgba(255, 49, 49, 0.3); border-color: var(--neon-red); }
+    100% { box-shadow: inset 0 0 0 0 rgba(255, 49, 49, 0); }
+}

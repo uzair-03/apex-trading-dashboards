@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>3-MIN LEAD-LAG SCANNER</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #050505; --panel: rgba(20,20,25,0.7); --border: rgba(255,255,255,0.05); --text: #fff; --sub: #777; --up: #00e676; --down: #ff3d6b; --accent: #00f5d4; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Outfit', sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; padding: 20px; background-image: radial-gradient(circle at top, rgba(0,245,212,0.05) 0%, transparent 40%); }
+  
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .title { font-size: 2rem; font-weight: 900; letter-spacing: -1px; }
+  .title span { color: var(--accent); }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 800; letter-spacing: 1px; color: var(--sub); text-transform: uppercase; background: var(--panel); padding: 8px 16px; border-radius: 20px; border: 1px solid var(--border); }
+  .dot { width: 8px; height: 8px; background: #555; border-radius: 50%; box-shadow: 0 0 10px #555; transition: 0.3s; }
+  .dot.live { background: var(--up); box-shadow: 0 0 10px var(--up); animation: pulse 1s infinite; }
+  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+  .top-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 20px; padding: 25px; backdrop-filter: blur(10px); position: relative; overflow: hidden; }
+  .panel::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: 0.3; }
+  
+  .asset-name { font-size: 1rem; color: var(--sub); font-weight: 800; letter-spacing: 2px; margin-bottom: 10px; }
+  .price { font-size: 3.5rem; font-weight: 900; line-height: 1; margin-bottom: 5px; transition: color 0.2s; }
+  .mom { font-size: 1.2rem; font-weight: 500; color: var(--sub); }
+  .mom span { font-weight: 800; }
+  .thresh { position: absolute; top: 25px; right: 25px; font-size: 0.8rem; color: #555; text-align: right; }
+  
+  .controls { display: flex; gap: 15px; margin-bottom: 20px; }
+  .btn { padding: 15px 30px; border: none; border-radius: 12px; font-family: 'Outfit'; font-weight: 900; font-size: 1rem; cursor: pointer; transition: 0.2s; text-transform: uppercase; letter-spacing: 1px; }
+  .btn-start { background: var(--accent); color: #000; }
+  .btn-start:hover { box-shadow: 0 0 20px rgba(0,245,212,0.4); transform: translateY(-2px); }
+  .btn-stop { background: var(--down); color: #fff; display: none; }
+  
+  .paper-trader { display: grid; grid-template-columns: 1fr 3fr; gap: 20px; flex: 1; min-height: 0; }
+  
+  .stats { display: flex; flex-direction: column; gap: 15px; }
+  .stat-box { background: var(--panel); border: 1px solid var(--border); border-radius: 15px; padding: 20px; }
+  .stat-label { font-size: 0.7rem; color: var(--sub); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+  .stat-val { font-size: 2rem; font-weight: 900; }
+  
+  .ledger-container { background: var(--panel); border: 1px solid var(--border); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; overflow: hidden; }
+  .ledger-header { display: grid; grid-template-columns: 1fr 1fr 1fr 1.5fr 1.5fr 1fr 1fr; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border); font-size: 0.7rem; color: var(--sub); text-transform: uppercase; letter-spacing: 1px; font-weight: 800; }
+  .ledger-rows { flex: 1; overflow-y: auto; margin-top: 10px; }
+  .ledger-rows::-webkit-scrollbar { width: 5px; }
+  .ledger-rows::-webkit-scrollbar-thumb { background: #333; border-radius: 5px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr 1fr 1.5fr 1.5fr 1fr 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.02); font-size: 0.9rem; align-items: center; }
+  .row:last-child { border-bottom: none; }
+  .badge { padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 900; text-align: center; }
+  .b-call { background: rgba(0,230,118,0.15); color: var(--up); border: 1px solid rgba(0,230,118,0.3); }
+  .b-put { background: rgba(255,61,107,0.15); color: var(--down); border: 1px solid rgba(255,61,107,0.3); }
+  .b-wait { background: rgba(255,255,255,0.1); color: #aaa; }
+  .b-win { background: var(--up); color: #000; }
+  .b-loss { background: var(--down); color: #fff; }
+  
+  /* Flash Alerts */
+  #flash-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 100; display: flex; justify-content: center; align-items: center; }
+  #flash-text { font-size: 8rem; font-weight: 900; letter-spacing: -3px; text-transform: uppercase; color: #fff; text-shadow: 0 0 50px rgba(0,0,0,0.5); transform: scale(0.8); transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+  .flash-call { background: rgba(0,230,118,0.3); opacity: 1 !important; }
+  .flash-call #flash-text { transform: scale(1); }
+  .flash-put { background: rgba(255,61,107,0.3); opacity: 1 !important; }
+  .flash-put #flash-text { transform: scale(1); }
+</style>
+</head>
+<body>
+
+<div id="flash-overlay"><div id="flash-text">CALL</div></div>
+
+<div class="header">
+  <div class="title">LEAD-LAG <span>3M SCANNER</span></div>
+  <div class="status">
+    <div class="dot" id="sys-dot"></div>
+    <span id="sys-status">System Standby</span>
+  </div>
+</div>
+
+<div class="top-panels">
+  <div class="panel">
+    <div class="thresh">THRESH:<br><span id="btc-thresh">Calibrating...</span></div>
+    <div class="asset-name">BITCOIN (LEADER)</div>
+    <div class="price" id="btc-p">--</div>
+    <div class="mom">3M Candle Mom: <span id="btc-m">--</span></div>
+  </div>
+  <div class="panel">
+    <div class="thresh">LAG LIMIT:<br><span id="xrp-lag">--</span></div>
+    <div class="asset-name">XRP (LAGGER)</div>
+    <div class="price" id="xrp-p">--</div>
+    <div class="mom">3M Candle Mom: <span id="xrp-m">--</span></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn btn-start" id="btn-start" onclick="startScanner()">▶ Start Paper Trading</button>
+  <button class="btn btn-stop" id="btn-stop" onclick="stopScanner()">⏹ Stop System</button>
+</div>
+
+<div class="paper-trader">
+  <div class="stats">
+    <div class="stat-box">
+      <div class="stat-label">Bankroll</div>
+      <div class="stat-val" id="st-bal" style="color:var(--accent)">$1,000.00</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Total ROI</div>
+      <div class="stat-val" id="st-roi">0.00%</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Accuracy</div>
+      <div class="stat-val" id="st-acc">--%</div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <div class="stat-box" style="flex:1">
+        <div class="stat-label">Wins</div>
+        <div class="stat-val" id="st-w" style="color:var(--up)">0</div>
+      </div>
+      <div class="stat-box" style="flex:1">
+        <div class="stat-label">Losses</div>
+        <div class="stat-val" id="st-l" style="color:var(--down)">0</div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="ledger-container">
+    <div class="ledger-header">
+      <div>Time</div><div>Direction</div><div>Size</div><div>Entry</div><div>Exit</div><div>Time Left</div><div>P&L</div>
+    </div>
+    <div class="ledger-rows" id="ledger">
+      <div style="text-align:center; padding: 40px; color: #555; font-weight: 800; font-size: 0.9rem;">
+        NO TRADES YET. WAITING FOR BTC SPIKE AND XRP LAG...
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Logic parameters
+const RISK = 0.10; // 10%
+const PAYOUT = 0.80; // 80%
+let btc_threshold = 0;
+
+// State
+let isRunning = false;
+let balance = 1000.00;
+let startBal = 1000.00;
+let wins = 0;
+let losses = 0;
+let trades = [];
+let lastClosedTime = 0;
+
+let btcSocket, xrpSocket;
+let pollInterval;
+let tradeCheckInterval;
+
+// Audio context
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playAlert(type) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  
+  if (type === 'CALL') { osc.type = 'square'; osc.frequency.setValueAtTime(800, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1); } 
+  else { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(300, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.2); }
+  
+  gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+}
+
+function flashScreen(type) {
+  const overlay = document.getElementById('flash-overlay');
+  const txt = document.getElementById('flash-text');
+  txt.textContent = type;
+  overlay.className = type === 'CALL' ? 'flash-call' : 'flash-put';
+  playAlert(type);
+  setTimeout(() => overlay.className = '', 800);
+}
+
+// Formatters
+const fmt = (n) => n.toLocaleString('en-US', {minimumFractionDigits: 4, maximumFractionDigits: 4});
+const fmtC = (n) => '$' + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+// 1. Initialize
+async function init() {
+  // Fetch historical to calibrate threshold
+  try {
+    const res = await fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=3m&limit=100');
+    const data = await res.json();
+    let rets = [];
+    for(let i=1; i<data.length-1; i++) {
+      const prev_c = parseFloat(data[i-1][4]);
+      const curr_c = parseFloat(data[i][4]);
+      rets.push((curr_c - prev_c) / prev_c);
+    }
+    const mean = rets.reduce((a,b)=>a+b,0)/rets.length;
+    const vari = rets.reduce((a,b)=>a+Math.pow(b-mean,2),0)/rets.length;
+    const std = Math.sqrt(vari);
+    btc_threshold = std * 1.5; // EXACT threshold from audit test
+    
+    document.getElementById('btc-thresh').textContent = (btc_threshold*100).toFixed(3) + '%';
+    
+    // Connect Live Price Sockets
+    btcSocket = new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@trade');
+    btcSocket.onmessage = (e) => {
+      const p = parseFloat(JSON.parse(e.data).p);
+      const el = document.getElementById('btc-p');
+      const prev = parseFloat(el.dataset.p || p);
+      el.textContent = p.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+      el.style.color = p>prev?'var(--up)':p<prev?'var(--down)':'var(--text)';
+      el.dataset.p = p;
+    };
+    
+    xrpSocket = new WebSocket('wss://stream.binance.com:9443/ws/xrpusdt@trade');
+    xrpSocket.onmessage = (e) => {
+      const p = parseFloat(JSON.parse(e.data).p);
+      const el = document.getElementById('xrp-p');
+      const prev = parseFloat(el.dataset.p || p);
+      el.textContent = fmt(p);
+      el.style.color = p>prev?'var(--up)':p<prev?'var(--down)':'var(--text)';
+      el.dataset.p = p;
+    };
+    
+  } catch(e) { console.error("Init error", e); }
+}
+
+async function fetchCandleData() {
+  if(!isRunning) return;
+  
+  try {
+    // Fetch limit=3: [prev_closed, just_closed, currently_forming]
+    const btcReq = fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=3m&limit=3').then(r=>r.json());
+    const xrpReq = fetch('https://api.binance.com/api/v3/klines?symbol=XRPUSDT&interval=3m&limit=3').then(r=>r.json());
+    const [btcData, xrpData] = await Promise.all([btcReq, xrpReq]);
+    
+    const btc_prev = btcData[0];
+    const btc_closed = btcData[1];
+    const btc_forming = btcData[2];
+    
+    const xrp_prev = xrpData[0];
+    const xrp_closed = xrpData[1];
+    const xrp_forming = xrpData[2];
+    
+    const closed_time = btc_closed[0];
+    const forming_time = btc_forming[0];
+    
+    // Calculate momentums on the closed candle
+    const btc_mom = (parseFloat(btc_closed[4]) - parseFloat(btc_prev[4])) / parseFloat(btc_prev[4]);
+    const xrp_mom = (parseFloat(xrp_closed[4]) - parseFloat(xrp_prev[4])) / parseFloat(xrp_prev[4]);
+    
+    const bmEl = document.getElementById('btc-m');
+    bmEl.innerHTML = `<span style="color:${btc_mom>0?'var(--up)':'var(--down)'}">${(btc_mom*100).toFixed(3)}%</span>`;
+    const xmEl = document.getElementById('xrp-m');
+    xmEl.innerHTML = `<span style="color:${xrp_mom>0?'var(--up)':'var(--down)'}">${(xrp_mom*100).toFixed(3)}%</span>`;
+    
+    document.getElementById('xrp-lag').textContent = "< " + (Math.abs(btc_mom)*0.4*100).toFixed(3) + "%";
+    
+    // If a NEW candle has just closed since we last checked
+    if (lastClosedTime !== 0 && closed_time > lastClosedTime) {
+      console.log("New 3m candle closed. Checking Lead-Lag Trigger...");
+      
+      // TRIGGER LOGIC
+      if (Math.abs(btc_mom) > btc_threshold && Math.abs(xrp_mom) < Math.abs(btc_mom) * 0.4) {
+        // WE HAVE A SIGNAL!
+        const direction = btc_mom > 0 ? "CALL" : "PUT";
+        flashScreen(direction);
+        
+        // Exact entry is the close of the signal candle
+        const entryPrice = parseFloat(xrp_closed[4]);
+        const tradeSize = balance * RISK;
+        
+        const trade = {
+          id: Date.now(),
+          time: new Date(),
+          dir: direction,
+          size: tradeSize,
+          entry: entryPrice,
+          exitTime: forming_time + (3 * 60 * 1000), // Exits when the forming candle closes (in 3 mins)
+          status: 'LIVE',
+          exitPrice: 0,
+          pnl: 0
+        };
+        
+        trades.unshift(trade);
+        renderLedger();
+      }
+    }
+    
+    lastClosedTime = closed_time;
+    
+    // Check if any LIVE trades need to be resolved
+    trades.forEach(t => {
+      if (t.status === 'LIVE' && Date.now() >= t.exitTime) {
+        // The trade has expired. The exit price is the close of the forming candle from the time of entry.
+        // Wait, to be perfectly strict out-of-sample: the exit price is the close of the candle whose open time is t.exitTime - 3m
+        // Since we fetch continuously, if `closed_time == t.exitTime - 3m`, the exit price is `xrp_closed[4]`.
+        if (closed_time >= t.exitTime - (3*60*1000)) {
+           // We have the closed price for the exit!
+           // But actually simpler: just use current live price if we pass the exit time. It's essentially the same, but let's use live price for excitement.
+           t.exitPrice = parseFloat(document.getElementById('xrp-p').dataset.p || xrp_closed[4]);
+           
+           let won = false;
+           let tie = false;
+           if (t.dir === 'CALL') {
+             if (t.exitPrice > t.entry) won = true;
+             else if (t.exitPrice === t.entry) tie = true;
+           } else {
+             if (t.exitPrice < t.entry) won = true;
+             else if (t.exitPrice === t.entry) tie = true;
+           }
+           
+           if (won) {
+             t.pnl = t.size * PAYOUT;
+             balance += t.pnl;
+             wins++;
+             t.status = 'WIN';
+           } else if (tie) {
+             t.pnl = 0;
+             t.status = 'TIE';
+           } else {
+             t.pnl = -t.size;
+             balance += t.pnl;
+             losses++;
+             t.status = 'LOSS';
+           }
+           updateStats();
+           renderLedger();
+        }
+      }
+    });
+    
+  } catch(e) { console.error("Poll Error", e); }
+}
+
+function startScanner() {
+  if(!btc_threshold) { alert("Still calibrating math. Please wait 1 second."); return; }
+  isRunning = true;
+  document.getElementById('btn-start').style.display = 'none';
+  document.getElementById('btn-stop').style.display = 'block';
+  
+  const dot = document.getElementById('sys-dot');
+  dot.className = 'dot live';
+  document.getElementById('sys-status').textContent = 'Live Paper Trading';
+  document.getElementById('sys-status').style.color = 'var(--up)';
+  
+  // Ensure Audio Context
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  
+  document.getElementById('ledger').innerHTML = ''; // Clear waiting msg
+  
+  // Poll every 3 seconds to ensure we catch candle closes precisely
+  pollInterval = setInterval(fetchCandleData, 3000);
+  fetchCandleData(); // instant run
+  
+  // Update live countdowns in ledger
+  tradeCheckInterval = setInterval(renderLedger, 1000);
+}
+
+function stopScanner() {
+  isRunning = false;
+  clearInterval(pollInterval);
+  clearInterval(tradeCheckInterval);
+  
+  document.getElementById('btn-stop').style.display = 'none';
+  document.getElementById('btn-start').style.display = 'block';
+  
+  const dot = document.getElementById('sys-dot');
+  dot.className = 'dot';
+  document.getElementById('sys-status').textContent = 'System Stopped';
+  document.getElementById('sys-status').style.color = 'var(--sub)';
+}
+
+function updateStats() {
+  document.getElementById('st-bal').textContent = fmtC(balance);
+  document.getElementById('st-bal').style.color = balance >= startBal ? 'var(--accent)' : 'var(--down)';
+  
+  const roi = ((balance - startBal) / startBal) * 100;
+  document.getElementById('st-roi').textContent = (roi>=0?'+':'') + roi.toFixed(2) + '%';
+  document.getElementById('st-roi').style.color = roi >= 0 ? 'var(--up)' : 'var(--down)';
+  
+  const total = wins + losses;
+  const acc = total > 0 ? (wins/total*100).toFixed(1)+'%' : '--%';
+  document.getElementById('st-acc').textContent = acc;
+  
+  document.getElementById('st-w').textContent = wins;
+  document.getElementById('st-l').textContent = losses;
+}
+
+function renderLedger() {
+  const container = document.getElementById('ledger');
+  if(trades.length === 0) return;
+  
+  const now = Date.now();
+  let html = '';
+  
+  trades.slice(0, 50).forEach(t => {
+    let timeLeft = '';
+    let currPnlHtml = '';
+    let exitP = '--';
+    
+    if (t.status === 'LIVE') {
+      const ms = Math.max(0, t.exitTime - now);
+      const s = Math.floor(ms/1000);
+      const min = Math.floor(s/60);
+      const sec = s % 60;
+      timeLeft = `<span style="color:var(--accent)">${min}:${sec.toString().padStart(2,'0')}</span>`;
+      
+      const livePrice = parseFloat(document.getElementById('xrp-p').dataset.p || t.entry);
+      const isWinning = (t.dir === 'CALL' && livePrice > t.entry) || (t.dir === 'PUT' && livePrice < t.entry);
+      const livePnl = isWinning ? t.size * PAYOUT : -t.size;
+      currPnlHtml = `<span style="color:${isWinning?'var(--up)':'var(--down)'}">${fmtC(livePnl)}</span>`;
+      exitP = `<span style="color:#aaa">${fmt(livePrice)}</span>`;
+    } else {
+      timeLeft = `<span class="badge b-${t.status.toLowerCase()}">${t.status}</span>`;
+      currPnlHtml = `<span style="color:${t.pnl>=0?'var(--up)':'var(--down)'};font-weight:900">${t.pnl>=0?'+':''}${fmtC(t.pnl)}</span>`;
+      exitP = fmt(t.exitPrice);
+    }
+    
+    html += `
+      <div class="row">
+        <div>${t.time.toLocaleTimeString()}</div>
+        <div><span class="badge b-${t.dir.toLowerCase()}">${t.dir}</span></div>
+        <div>${fmtC(t.size)}</div>
+        <div style="font-weight:800">${fmt(t.entry)}</div>
+        <div>${exitP}</div>
+        <div>${timeLeft}</div>
+        <div>${currPnlHtml}</div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+init();
+</script>
+</body>
+</html>

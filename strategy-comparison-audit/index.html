@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .bar { transition: width 0.8s ease-out; }
+    .tab-active { border-bottom: 2px solid var(--primary); color: var(--foreground); font-weight: 600; }
+    .tab-inactive { color: var(--muted-foreground); }
+    .verdict-green { color: #22c55e; }
+    .verdict-red { color: #ef4444; }
+    .verdict-yellow { color: #eab308; }
+    .risk-bar-red { background: linear-gradient(90deg, #ef4444, #dc2626); }
+    .risk-bar-yellow { background: linear-gradient(90deg, #eab308, #ca8a04); }
+    .risk-bar-green { background: linear-gradient(90deg, #22c55e, #16a34a); }
+    .profit-bar { background: linear-gradient(90deg, #3b82f6, #6366f1); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4">
+
+  <!-- Header -->
+  <div class="text-center mb-6">
+    <h1 class="text-2xl font-bold mb-1">🧭 Your Money Methods — The Honest Comparison</h1>
+    <p class="text-[var(--muted-foreground)] text-sm">Every method you've built, scored on what actually matters</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex gap-1 border-b border-[var(--border)] mb-5 overflow-x-auto">
+    <button onclick="showTab('overview')" id="tab-overview" class="px-4 py-2 text-sm whitespace-nowrap tab-active">📊 Overview</button>
+    <button onclick="showTab('comparison')" id="tab-comparison" class="px-4 py-2 text-sm whitespace-nowrap tab-inactive">⚔️ Head-to-Head</button>
+    <button onclick="showTab('verdict')" id="tab-verdict" class="px-4 py-2 text-sm whitespace-nowrap tab-inactive">🎯 What To Do</button>
+  </div>
+
+  <!-- TAB 1: Overview -->
+  <div id="panel-overview">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 mb-4">
+      <h2 class="font-semibold text-lg mb-3">Your 5 Money Methods</h2>
+      <div class="space-y-4">
+
+        <!-- Method 1 -->
+        <div class="border border-[var(--border)] rounded-lg p-4">
+          <div class="flex justify-between items-start mb-2">
+            <div>
+              <h3 class="font-semibold">1️⃣ Binary Options / Deriv Trading</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">APEX terminals, Lead-Lag, Hydra Protocol, Accumulators</p>
+            </div>
+            <span class="text-xs px-2 py-1 rounded-full bg-red-500/20 text-red-400">HIGH RISK</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3 text-sm mt-3">
+            <div><span class="text-[var(--muted-foreground)]">Capital Needed:</span><br><strong>$100–$1,000</strong></div>
+            <div><span class="text-[var(--muted-foreground)]">Realistic Return:</span><br><strong class="verdict-red">-90% to +50%/mo</strong></div>
+            <div><span class="text-[var(--muted-foreground)]">Tools Built:</span><br><strong>100+ files</strong></div>
+          </div>
+          <div class="mt-3">
+            <div class="flex justify-between text-xs mb-1"><span>Risk of Ruin</span><span>95%</span></div>
+            <div class="w-full bg-[var(--border)] rounded-full h-2"><div class="risk-bar-red h-2 rounded-full bar" style="width:95%"></div></div>
+          </div>
+        </div>
+
+        <!-- Method 2 -->
+        <div class="border border-[var(--border)] rounded-lg p-4">
+          <div class="flex justify-between items-start mb-2">
+            <div>
+              <h3 class="font-semibold">2️⃣ Crypto Lead-Lag Arbitrage</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">BTC→ALT lag sniping, Hydra Sniper, Multi-chain MEV</p>
+            </div>
+            <span class="text-xs px-2 py-1 rounded-full bg-red-500/20 text-red-400">HIGH RISK</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3 text-sm mt-3">
+            <div><span class="text-[var(--muted-foreground)]">Capital Needed:</span><br><strong>$500–$5,000</strong></div>
+            <div><span class="text-[var(--muted-foreground)]">Realistic Return:</span><br><strong class="verdict-yellow">-50% to +30%/mo</strong></div>
+            <div><span class="text-[var(--muted-foreground)]">Tools Built:</span><br><strong>20+ files</strong></div>
+          </div>
+          <div class="mt-3">
+            <div class="flex justify-between text-xs mb-1"><span>Risk of Ruin</span><span>70%</span></div>
+            <div class="w-full bg-[var(--border)] rounded-full h-2"><div class="risk-bar-red h-2 rounded-full bar" style="width:70%"></div></div>
+          </div>
+        </div>
+
+        <!-- Method 3 -->
+        <div class="border border-[var(--border)] rounded-lg p-4">
+          <div class="flex justify-between items-start mb-2">
+            <div>
+              <h3 class="font-semibold">3️⃣ Steam Market FMCG Flipping</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Buy-order spread trading, CS2 cases, cards, skins</p>
+            </div>
+            <span class="text-xs px-2 py-1 rounded-full bg-green-500/20 text-green-400">LOW RISK</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3 text-sm mt-3">
+            <div><span class="text-[var(--muted-foreground)]">Capital Needed:</span><br><strong>₹500–₹5,000</strong></div>
+            <div><span class="text-[var(--muted-foreground)]">Realistic Return:</span><br><strong class="verdict-green">₹50–₹1,500/day</strong></div>
+            <div><span class="text-[var(--muted-foreground)]">Strategy:</span><br><strong>Fully planned</strong></div>
+          </div>
+          <div class="mt-3">
+            <div class="flex justify-between text-xs mb-1"><span>Risk of Ruin</span><span>5%</span></div>
+            <div class="w-full bg-[var(--border)] rounded-full h-2"><div class="risk-bar-green h-2 rounded-full bar" style="width:5%"></div></div>
+          </div>
+        </div>
+
+        <!-- Method 4 -->
+        <div class="border border-[var(--border)] rounded-lg p-4">
+          <div class="flex justify-between items-start mb-2">
+            <div>
+              <h3 class="font-semibold">4️⃣ K.G.N. Agarbatti / Emotional Arbitrage FMCG</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Waste-to-value products, devotional branding, physical goods</p>
+            </div>
+            <span class="text-xs px-2 py-1 rounded-full bg-green-500/20 text-green-400">LOW RISK</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3 text-sm mt-3">
+            <div><span class="text-[var(--muted-foreground)]">Capital Needed:</span><br><strong>₹10K–₹50K</strong></div>
+            <div><span class="text-[var(--muted-foreground)]">Realistic Return:</span><br><strong class="verdict-green">₹500–₹5,000/day</strong></div>
+            <div><span class="text-[var(--muted-foreground)]">Strategy:</span><br><strong>Full framework</strong></div>
+          </div>
+          <div class="mt-3">
+            <div class="flex justify-between text-xs mb-1"><span>Risk of Ruin</span><span>10%</span></div>
+            <div class="w-full bg-[var(--border)] rounded-full h-2"><div class="risk-bar-green h-2 rounded-full bar" style="width:10%"></div></div>
+          </div>
+        </div>
+
+        <!-- Method 5 (New Question) -->
+        <div class="border border-[var(--border)] rounded-lg p-4 border-dashed">
+          <div class="flex justify-between items-start mb-2">
+            <div>
+              <h3 class="font-semibold">5️⃣ Stock Market / Gold & Silver (Your Question)</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Indian stock market, gold, silver, commodities</p>
+            </div>
+            <span class="text-xs px-2 py-1 rounded-full bg-yellow-500/20 text-yellow-400">MEDIUM RISK</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3 text-sm mt-3">
+            <div><span class="text-[var(--muted-foreground)]">Capital Needed:</span><br><strong>₹5K–₹1L+</strong></div>
+            <div><span class="text-[var(--muted-foreground)]">Realistic Return:</span><br><strong class="verdict-yellow">12–25%/year</strong></div>
+            <div><span class="text-[var(--muted-foreground)]">Your Tools:</span><br><strong>None yet</strong></div>
+          </div>
+          <div class="mt-3">
+            <div class="flex justify-between text-xs mb-1"><span>Risk of Ruin</span><span>20%</span></div>
+            <div class="w-full bg-[var(--border)] rounded-full h-2"><div class="risk-bar-yellow h-2 rounded-full bar" style="width:20%"></div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: Head-to-Head -->
+  <div id="panel-comparison" class="hidden">
+
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 mb-4">
+      <h2 class="font-semibold text-lg mb-4">⚔️ Honest Head-to-Head Comparison</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-[var(--muted-foreground)] border-b border-[var(--border)]">
+              <th class="text-left py-2 pr-3">Criteria</th>
+              <th class="text-center py-2 px-2">Binary Options</th>
+              <th class="text-center py-2 px-2">Crypto Arb</th>
+              <th class="text-center py-2 px-2">Steam Market</th>
+              <th class="text-center py-2 px-2">Agarbatti FMCG</th>
+              <th class="text-center py-2 px-2">Stocks/Gold</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="border-b border-[var(--border)]">
+              <td class="py-2 pr-3 font-medium">Can lose ALL money?</td>
+              <td class="text-center">🔴 YES</td>
+              <td class="text-center">🔴 YES</td>
+              <td class="text-center">🟢 NO</td>
+              <td class="text-center">🟡 Unlikely</td>
+              <td class="text-center">🟡 Possible</td>
+            </tr>
+            <tr class="border-b border-[var(--border)]">
+              <td class="py-2 pr-3 font-medium">Proven to work?</td>
+              <td class="text-center">🔴 No*</td>
+              <td class="text-center">🟡 Theory</td>
+              <td class="text-center">🟢 Yes</td>
+              <td class="text-center">🟢 Yes</td>
+              <td class="text-center">🟢 Yes</td>
+            </tr>
+            <tr class="border-b border-[var(--border)]">
+              <td class="py-2 pr-3 font-medium">Speed to first ₹</td>
+              <td class="text-center">⚡ Hours</td>
+              <td class="text-center">⚡ Hours</td>
+              <td class="text-center">🕐 1 week</td>
+              <td class="text-center">🕐 2-4 weeks</td>
+              <td class="text-center">🕐 Months</td>
+            </tr>
+            <tr class="border-b border-[var(--border)]">
+              <td class="py-2 pr-3 font-medium">Scales to ₹1L/mo?</td>
+              <td class="text-center">🔴 No</td>
+              <td class="text-center">🟡 Maybe</td>
+              <td class="text-center">🟡 Hard</td>
+              <td class="text-center">🟢 Yes</td>
+              <td class="text-center">🟢 Yes (long)</td>
+            </tr>
+            <tr class="border-b border-[var(--border)]">
+              <td class="py-2 pr-3 font-medium">Uses your skills?</td>
+              <td class="text-center">🟢 Coding</td>
+              <td class="text-center">🟢 Coding</td>
+              <td class="text-center">🟡 Some</td>
+              <td class="text-center">🟢 Business</td>
+              <td class="text-center">🟡 Research</td>
+            </tr>
+            <tr class="border-b border-[var(--border)]">
+              <td class="py-2 pr-3 font-medium">House edge against you?</td>
+              <td class="text-center">🔴 25%+</td>
+              <td class="text-center">🟡 Fees</td>
+              <td class="text-center">🟢 15% fees</td>
+              <td class="text-center">🟢 None</td>
+              <td class="text-center">🟢 None</td>
+            </tr>
+            <tr>
+              <td class="py-2 pr-3 font-medium">Builds real wealth?</td>
+              <td class="text-center">🔴 No</td>
+              <td class="text-center">🟡 Unstable</td>
+              <td class="text-center">🟡 Limited</td>
+              <td class="text-center">🟢 YES</td>
+              <td class="text-center">🟢 YES</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)] mt-3">*Binary options: 75% payout means you need >57% win rate just to break even. Brokers profit when you lose.</p>
+    </div>
+
+    <!-- The hard truth box -->
+    <div class="bg-red-500/10 border border-red-500/30 rounded-xl p-5 mb-4">
+      <h3 class="font-semibold text-red-400 mb-2">⚠️ The Hard Truth About Binary Options</h3>
+      <ul class="text-sm space-y-2 text-[var(--foreground)]">
+        <li>• You built <strong>100+ tools</strong> for binary/Deriv trading — that's incredible engineering skill</li>
+        <li>• But the math is <strong>structurally against you</strong>: 75% payout = broker takes 25% of every bet</li>
+        <li>• Even with 90% win rate (which is unrealistic long-term), compounding 100% of bankroll per trade = guaranteed eventual wipeout</li>
+        <li>• The "$2 → $110" and "$1K → $500K" projections assume <strong>zero losing streaks</strong> — impossible over time</li>
+        <li>• This is why you're making money "very slowly" — you're fighting a -25% house edge</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- TAB 3: What To Do -->
+  <div id="panel-verdict" class="hidden">
+
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 mb-4">
+      <h2 class="font-semibold text-lg mb-4">🎯 My Recommendation: The 3-Layer Strategy</h2>
+      
+      <!-- Layer 1 -->
+      <div class="border-l-4 border-green-500 pl-4 mb-5">
+        <h3 class="font-semibold text-green-400">Layer 1: IMMEDIATE INCOME (Keep doing)</h3>
+        <p class="text-sm font-medium mt-1">→ Steam Market FMCG Flipping + K.G.N. Agarbatti</p>
+        <p class="text-sm text-[var(--muted-foreground)] mt-2">These are your <strong>working methods</strong>. Low risk, proven math, compounding capital. The Steam strategy makes ₹50-1,500/day. The Agarbatti business scales to ₹5K+/day. Keep pouring energy here.</p>
+        <div class="mt-2 text-sm">
+          <span class="text-[var(--muted-foreground)]">Allocation:</span>
+          <strong class="text-green-400"> 60% of your time & capital</strong>
+        </div>
+      </div>
+
+      <!-- Layer 2 -->
+      <div class="border-l-4 border-blue-500 pl-4 mb-5">
+        <h3 class="font-semibold text-blue-400">Layer 2: WEALTH BUILDING (Add this)</h3>
+        <p class="text-sm font-medium mt-1">→ Indian Stock Market + Gold/Silver</p>
+        <p class="text-sm text-[var(--muted-foreground)] mt-2">Take profits from Layer 1 and invest here. This is where <strong>real wealth</strong> is built over time.</p>
+        <div class="mt-3 space-y-3">
+          
+          <div class="bg-[var(--background)] rounded-lg p-3">
+            <div class="flex justify-between mb-1">
+              <span class="text-sm font-medium">🥇 Gold (Sovereign Gold Bonds)</span>
+              <span class="text-xs text-green-400">BEST for you</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)]">12-15% avg annual return in INR. Zero risk of total loss. SGBs give 2.5% interest + gold appreciation. Buy from RBI directly. Tax-free if held to maturity.</p>
+          </div>
+
+          <div class="bg-[var(--background)] rounded-lg p-3">
+            <div class="flex justify-between mb-1">
+              <span class="text-sm font-medium">🥈 Silver</span>
+              <span class="text-xs text-yellow-400">GOOD but volatile</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)]">Higher upside than gold (30-40% in good years) but also drops harder. Industrial demand (EVs, solar panels) is increasing. Buy via Silver ETFs (e.g., ICICI Silver ETF) on Zerodha/Groww.</p>
+          </div>
+
+          <div class="bg-[var(--background)] rounded-lg p-3">
+            <div class="flex justify-between mb-1">
+              <span class="text-sm font-medium">📈 Nifty 50 Index Fund</span>
+              <span class="text-xs text-green-400">BEST long-term</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)]">15-18% avg annual return. Just do ₹500-2,000 SIP monthly in UTI Nifty 50 or Nippon Nifty BeES. Zero effort. Beats 95% of active traders over 5+ years.</p>
+          </div>
+
+          <div class="bg-[var(--background)] rounded-lg p-3">
+            <div class="flex justify-between mb-1">
+              <span class="text-sm font-medium">💹 Stock Picking (with your coding skills)</span>
+              <span class="text-xs text-yellow-400">HIGH EFFORT</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)]">Your coding skills are perfect for building stock screeners and backtesting. Focus on Indian mid-caps. Use Zerodha Kite API. But start with index funds FIRST.</p>
+          </div>
+
+        </div>
+        <div class="mt-3 text-sm">
+          <span class="text-[var(--muted-foreground)]">Allocation:</span>
+          <strong class="text-blue-400"> 30% of your profits → auto-invest here</strong>
+        </div>
+      </div>
+
+      <!-- Layer 3 -->
+      <div class="border-l-4 border-purple-500 pl-4 mb-5">
+        <h3 class="font-semibold text-purple-400">Layer 3: MOONSHOT (Reduce drastically)</h3>
+        <p class="text-sm font-medium mt-1">→ Binary Options / Crypto Trading</p>
+        <p class="text-sm text-[var(--muted-foreground)] mt-2">Don't quit entirely — your tools are sophisticated. But cap it at <strong>10% max of total capital</strong>. Treat it as entertainment budget, not wealth strategy. The 100+ tools you built show incredible engineering skill — redirect that coding ability to stock market algo-trading instead.</p>
+        <div class="mt-2 text-sm">
+          <span class="text-[var(--muted-foreground)]">Allocation:</span>
+          <strong class="text-purple-400"> 10% of capital (money you can lose)</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Yield comparison -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 mb-4">
+      <h2 class="font-semibold mb-3">📊 Realistic Yield Comparison (₹10,000 invested)</h2>
+      <div class="space-y-3">
+        <div>
+          <div class="flex justify-between text-sm mb-1"><span>Binary Options (realistic after losses)</span><span class="verdict-red">₹0–₹2,000/year</span></div>
+          <div class="w-full bg-[var(--border)] rounded-full h-3"><div class="bg-red-500 h-3 rounded-full bar" style="width:10%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1"><span>Bank FD</span><span class="text-[var(--muted-foreground)]">₹700/year (7%)</span></div>
+          <div class="w-full bg-[var(--border)] rounded-full h-3"><div class="bg-gray-500 h-3 rounded-full bar" style="width:7%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1"><span>Gold (SGB + interest)</span><span class="verdict-green">₹1,400/year (14%)</span></div>
+          <div class="w-full bg-[var(--border)] rounded-full h-3"><div class="bg-yellow-500 h-3 rounded-full bar" style="width:14%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1"><span>Silver ETF (avg)</span><span class="verdict-yellow">₹1,800/year (18%)</span></div>
+          <div class="w-full bg-[var(--border)] rounded-full h-3"><div class="bg-gray-300 h-3 rounded-full bar" style="width:18%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1"><span>Nifty 50 Index Fund</span><span class="verdict-green">₹1,600/year (16%)</span></div>
+          <div class="w-full bg-[var(--border)] rounded-full h-3"><div class="profit-bar h-3 rounded-full bar" style="width:16%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1"><span>Small-Cap Mutual Fund</span><span class="verdict-green">₹2,500/year (25%)</span></div>
+          <div class="w-full bg-[var(--border)] rounded-full h-3"><div class="bg-green-500 h-3 rounded-full bar" style="width:25%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1"><span>Steam Market Flipping (active)</span><span class="verdict-green">₹18,000–₹54,000/year</span></div>
+          <div class="w-full bg-[var(--border)] rounded-full h-3"><div class="bg-green-600 h-3 rounded-full bar" style="width:80%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1"><span>K.G.N. Agarbatti (active business)</span><span class="verdict-green">₹1.8L–₹18L/year</span></div>
+          <div class="w-full bg-[var(--border)] rounded-full h-3"><div class="bg-emerald-500 h-3 rounded-full bar" style="width:100%"></div></div>
+        </div>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)] mt-3">*Active methods (Steam, Agarbatti) return more but require daily work. Passive methods (Gold, Index) compound while you sleep.</p>
+    </div>
+
+    <!-- Action plan -->
+    <div class="bg-green-500/10 border border-green-500/30 rounded-xl p-5">
+      <h3 class="font-semibold text-green-400 mb-3">✅ Immediate Action Plan</h3>
+      <ol class="text-sm space-y-2">
+        <li><strong>This week:</strong> Open Zerodha/Groww account. Start ₹500 SIP in Nifty 50 index fund.</li>
+        <li><strong>This week:</strong> Buy 1 unit of Sovereign Gold Bond (next RBI tranche) or Gold ETF.</li>
+        <li><strong>Ongoing:</strong> Every time Steam/Agarbatti generates profit, auto-invest 30% into SIP + Gold.</li>
+        <li><strong>This month:</strong> Cap binary options to 10% of total capital. No new deposits.</li>
+        <li><strong>Next month:</strong> Use your coding skills to build a Zerodha Kite API-based stock screener — redirect your algo-trading energy to stocks where there's NO house edge.</li>
+      </ol>
+    </div>
+
+  </div>
+
+  <script>
+    function showTab(name) {
+      ['overview','comparison','verdict'].forEach(t => {
+        document.getElementById('panel-'+t).classList.toggle('hidden', t !== name);
+        document.getElementById('tab-'+t).className = t === name ? 'px-4 py-2 text-sm whitespace-nowrap tab-active' : 'px-4 py-2 text-sm whitespace-nowrap tab-inactive';
+      });
+    }
+  </script>
+</body>
+</html>
